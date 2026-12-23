@@ -107,12 +107,18 @@ function readCrossVersionInfo(binary, version) {
 export function bundle(argv = process.argv.slice(2)) {
   if (process.platform !== "win32")
     throw Error("Native installer packaging currently supports Windows.");
+  const profileIndex = argv.indexOf("--profile");
+  const profileName = profileIndex >= 0 ? argv[profileIndex + 1] : "release";
+  if (!["release", "dev-installer"].includes(profileName))
+    throw Error(`Unknown installer profile: ${profileName}`);
   const { arch: requestedArch } = parseArchFlag(argv);
   const target = resolveWindowsTarget(requestedArch);
   const metadata = JSON.parse(readFileSync(join(root, "resources/app.json"), "utf8"));
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
   if (version !== metadata.version) throw Error("Application version metadata differs");
-  const profileDir = target.cross ? join(root, "target", target.rustTarget, "release") : join(root, "target/release");
+  const profileDir = target.cross
+    ? join(root, "target", target.rustTarget, profileName)
+    : join(root, "target", profileName);
   const binary = join(profileDir, "argus.exe");
   const image = readFileSync(binary);
   verifyPeArchitecture(image, target.arch);

@@ -26,7 +26,9 @@ fn main() {
     let assets = std::env::var_os("ARGUS_BUILD_ASSETS")
         .map(std::path::PathBuf::from)
         .or_else(|| {
-            (std::env::var("PROFILE").as_deref() == Ok("release")).then(|| {
+            std::env::var("PROFILE")
+                .is_ok_and(|profile| matches!(profile.as_str(), "release" | "dev-installer"))
+                .then(|| {
                 // The helpers are next to Cargo's `build` directory. How deep
                 // OUT_DIR lies below it depends on the Cargo version
                 // (`build/<package>-<hash>/out`, `build/<package>/<hash>/out`

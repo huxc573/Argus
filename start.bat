@@ -56,7 +56,7 @@ if /i "%~2"=="installer" (
 ) else if /i "%~2"=="dev-installer" (
   call pnpm bundle:dev || goto :fail
   echo.
-  call :say "[完成] 开发安装包（版本带 DevN）位于 target\release\bundle\nsis" "[done] The development installer (with DevN) is in target\release\bundle\nsis"
+  call :say "[完成] 开发安装包（版本带 DevN）位于 target\dev-installer\bundle\nsis" "[done] The development installer (with DevN) is in target\dev-installer\bundle\nsis"
 ) else (
   call pnpm build || goto :fail
   echo.
