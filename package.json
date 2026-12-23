@@ -20,6 +20,7 @@
     "build": "node scripts/build.mjs",
     "bundle": "node scripts/build.mjs --installer",
     "bundle:dev": "node scripts/build.mjs --installer --dev",
+    "enhance-release": "node scripts/enhance-release.mjs",
     "site:dev": "pnpm --dir website run dev",
     "site:build": "pnpm --filter @argus/website run build",
     "site:check": "pnpm --filter @argus/website run check",

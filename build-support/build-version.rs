@@ -82,6 +82,8 @@ pub fn detect() -> BuildVersion {
     };
     println!("cargo:rerun-if-env-changed=ARGUS_BUILD_METADATA");
     println!("cargo:rerun-if-env-changed=ARGUS_DEV_BUILD");
+    println!("cargo:rerun-if-env-changed=ARGUS_DEV_NUMBER");
+    println!("cargo:rerun-if-env-changed=ARGUS_DEV_BRANCH");
     // Again when HEAD moves or a tag is made. Only paths that exist: Cargo
     // runs a build script that watches a missing file on every build.
     let head = git(&["symbolic-ref", "-q", "HEAD"]);
@@ -106,11 +108,20 @@ pub fn detect() -> BuildVersion {
         );
     }
     let count = git(&["rev-list", "--count", "HEAD"]).and_then(|count| count.parse::<u32>().ok());
-    let branch = match git(&["rev-parse", "--abbrev-ref", "HEAD"]) {
-        Some(branch) if branch != "HEAD" => branch,
-        _ => "detached".to_owned(),
-    };
-    let dev_count = dev_build.then(|| next_dev_build(&git, &dir, &branch));
+    let branch = env::var("ARGUS_DEV_BRANCH")
+        .ok()
+        .map(|branch| branch.trim().to_owned())
+        .filter(|branch| !branch.is_empty())
+        .unwrap_or_else(|| match git(&["rev-parse", "--abbrev-ref", "HEAD"]) {
+            Some(branch) if branch != "HEAD" => branch,
+            _ => "detached".to_owned(),
+        });
+    let dev_count = dev_build.then(|| {
+        env::var("ARGUS_DEV_NUMBER")
+            .ok()
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .unwrap_or_else(|| next_dev_build(&git, &dir, &branch))
+    });
     let release = git(&["tag", "--points-at", "HEAD"])
         .is_some_and(|tags| tags.lines().any(|tag| tag == format!("v{version}")));
     let hash = git(&["rev-parse", "--short=7", "HEAD"]);

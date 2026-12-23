@@ -65,7 +65,17 @@ const FIRST_CHECK: Duration = Duration::from_secs(60);
 /// tray and does not open the window to see it. "Check now" does not use
 /// this, so it still runs during onboarding and with automatic checks off.
 pub(crate) fn unasked_checks_allowed(update_check: bool, onboarding_completed: u32) -> bool {
+    if enhance_build() {
+        return false;
+    }
     update_check && onboarding_completed > 0
+}
+
+/// The local enhance integration installer is unsigned and cannot use the
+/// official update feed. Keep automatic checks off there; "Check now" stays
+/// available if the user asks for it explicitly.
+fn enhance_build() -> bool {
+    !cfg!(debug_assertions) && env!("ARGUS_DEV_LABEL").starts_with("main-Dev")
 }
 
 /// A background check runs when checks unasked for may, and its time has come.

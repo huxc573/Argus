@@ -291,6 +291,14 @@ pnpm commitlint --message "feat(ui): 新功能"  # 检查一条信息
 
 打包脚本通过无窗口的 `--argus-build-info` 模式读取实际 EXE 的版本与构建类型，拒绝开发配置的程序或与包版本不一致的程序。
 
+### enhance 分支发布（fork）
+
+自用的 `enhance` 整合分支可以在 fork 上发布未签名安装包，不经过官方 `release.yml`：
+
+1. 执行 `pnpm enhance-release`，脚本在确认工作区干净后创建并推送 `enhance-<主分支版本>-main-DevN` 标签，`DevN` 在本地计数文件中递增并占用该编号。
+2. 标签推送后，`.github/workflows/enhance-release.yml` 以 `dev-installer` 配置构建 x64 安装包，创建 GitHub Release 并上传安装包和 SHA-256 校验文件。标签不得以 `v` 开头，也不要移动或删除已发布的标签。
+3. 界面与安装包文件名为 `<主分支版本>+main-DevN`；安装包未签名，应用内自动检查更新在 enhance 构建中关闭，仍可手动检查更新。不要改动官方 `updater` 公钥或发布清单。
+
 ## 更新日志的内容
 
 脚本按提交生成的条目只是草稿，发布前按以下规则整理成面向用户的更新日志：

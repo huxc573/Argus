@@ -1,0 +1,85 @@
+# Builds and publishes an unsigned installer for the fork's enhance branch.
+# Triggered by tags created by `pnpm enhance-release`; never by `v*` tags.
+name: Enhance release
+
+on:
+  push:
+    tags: ["enhance-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: enhance-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build and publish enhance release (x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.30.1
+          cache: true
+      - name: Install NSIS
+        run: ./scripts/install-nsis.ps1
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: enhance-release-x64
+          cache-on-failure: true
+      - name: Read the tag's DevN
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch '^enhance-(\d+\.\d+\.\d+)-main-Dev(\d+)$') {
+            throw "标签格式应为 enhance-<主分支版本>-main-Dev<N>：$tag"
+          }
+          $base = $matches[1]
+          $dev = $matches[2]
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($base -ne $version) { throw "标签版本 $base 与 package.json 的 $version 不一致" }
+          "ARGUS_DEV_NUMBER=$dev" >> $env:GITHUB_ENV
+          "ARGUS_DEV_BRANCH=enhance" >> $env:GITHUB_ENV
+      - run: pnpm install --frozen-lockfile
+      - name: Build unsigned enhance installer
+        run: |
+          $env:CARGO_BUILD_JOBS = "6"
+          node scripts/build.mjs --installer --dev --arch x64
+      - name: Stage installer, checksums and release notes
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Get-ChildItem "target/release/bundle/nsis/Argus_*+main-Dev*_x64-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $setup) { throw "未找到生成的 enhance 安装包" }
+          New-Item -ItemType Directory -Path staged -Force | Out-Null
+          Copy-Item -LiteralPath $setup.FullName -Destination (Join-Path "staged" $setup.Name)
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText((Join-Path (Resolve-Path staged).Path "SHA256SUMS.txt"), "$hash  $($setup.Name)`n")
+          $changelog = Get-Content changelog/zh-CN.md -Raw -Encoding UTF8
+          $match = [regex]::Match($changelog, '(?ms)^## 未发布\s*\n(?<body>.*?)(?=^## |\z)')
+          $body = if ($match.Success) { $match.Groups['body'].Value.Trim() } else { "" }
+          $notes = "自用 enhance 分支安装包（未签名，手动下载安装）。`n`n$body"
+          [System.IO.File]::WriteAllText((Join-Path (Resolve-Path .).Path "release-notes.md"), $notes, [System.Text.UTF8Encoding]::new($false))
+      - name: Publish fork release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME staged/* --title "Argus $env:GITHUB_REF_NAME" --notes-file release-notes.md
