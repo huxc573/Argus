@@ -386,6 +386,11 @@ impl TableDelegate for NativeTable {
                     });
                 })
             })
+            // Another page's header has no menu of its own; a right press
+            // there is not a blank press.
+            .when(self.page != Page::Processes, |d| {
+                d.on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+            })
             // The process columns' edges in the header are the rows' own:
             // the rows have no inset, so neither does the header (the line
             // on an edge and a dragged column's strip are drawn by them).

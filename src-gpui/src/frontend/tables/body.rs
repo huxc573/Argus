@@ -520,6 +520,7 @@ fn row(
         .on_mouse_down(MouseButton::Right, {
             let frame = frame.clone();
             cx.listener(move |state, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
                 // The menu offers to copy the cell under the pointer.
                 let column = frame.column_at(event.position.x);
                 let delegate = state.delegate_mut();

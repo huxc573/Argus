@@ -51,7 +51,7 @@ fn search_fit_key(placeholder: &str, font_epoch: u32) -> String {
     format!("{font_epoch}|{placeholder}")
 }
 /// The refresh rates on offer, in milliseconds.
-const INTERVALS: [u64; 4] = [500, 1000, 2000, 5000];
+pub(in crate::frontend) const INTERVALS: [u64; 4] = [500, 1000, 2000, 5000];
 
 /// The icon of a process view in the compact bar's menu.
 fn process_view_glyph(view: ProcessView) -> &'static str {
@@ -482,6 +482,7 @@ impl Desktop {
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.act(FrontendAction::Page(page), window, cx);
                 }))
+                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                 .when(page == Page::History, |tab| {
                     tab.on_hover(cx.listener(|this, hovered: &bool, window, cx| {
                         if *hovered {
@@ -764,7 +765,14 @@ impl Desktop {
                             window,
                             cx,
                         )
-                    })),
+                    }))
+                    .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation()),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                    this.blank_context_menu(event.position, window, cx)
+                }),
             )
             .child(items)
             .child(scrollbar::scrollbar(
@@ -1866,6 +1874,12 @@ impl Desktop {
             .text_size(theme::font(12.))
             .text_color(p.faint)
             .whitespace_nowrap()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                    this.blank_context_menu(event.position, window, cx)
+                }),
+            )
             .child(version)
             // The figures make way first: none come back into the room the
             // narrow bar leaves.
@@ -1915,6 +1929,7 @@ impl Desktop {
                     .border_color(badge_border)
                     .rounded_full()
                     .text_color(badge_color)
+                    .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                     .child(icon("ShieldIcon", badge_color).size(px(12.)))
                     .when(!narrow, |badge| {
                         badge.child(label(&format!("shell.elevation.{privilege}")))
@@ -2123,6 +2138,7 @@ impl Desktop {
             .rounded_full()
             .overflow_hidden()
             .text_color(color)
+            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
             // The reading, then the pause button at the end: the button stays
             // where it is as the reading changes length with the state.
             .child(

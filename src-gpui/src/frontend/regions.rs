@@ -167,6 +167,12 @@ impl Desktop {
                     .flex_col()
                     .child(self.page_height_observer(window, cx))
                     .child(self.page_content(window, cx))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                            this.blank_context_menu(event.position, window, cx)
+                        }),
+                    )
                     .into_any_element();
                 // Regions of the page it no longer shows take their charts along,
                 // and their charts start afresh when they come back (as after a

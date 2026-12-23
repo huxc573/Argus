@@ -295,10 +295,14 @@ impl Desktop {
             }
             "open_native_task_manager" => {
                 self.overlay.busy.remove("nativeTaskmgr");
-                self.overlay.errors.insert(
-                    "taskmgr".into(),
-                    tr!("settings.taskManager.openNativeFailed", error = message).into(),
-                );
+                let text = tr!("settings.taskManager.openNativeFailed", error = message);
+                self.overlay
+                    .errors
+                    .insert("taskmgr".into(), text.clone().into());
+                // Away from Settings the card is out of sight: say it in a notice.
+                if self.nav.page != Page::Settings {
+                    self.notify_toast(ToastKind::Error, text);
+                }
             }
             "manage_task_manager" => {
                 self.overlay.busy.remove("taskmgr");

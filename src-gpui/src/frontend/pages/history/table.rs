@@ -1500,6 +1500,7 @@ impl Desktop {
                                         });
                                     })
                                     .on_mouse_down(MouseButton::Right, move |_, window, cx| {
+                                        cx.stop_propagation();
                                         let _ = menu_owner.update(cx, |this, cx| {
                                             this.act(
                                                 FrontendAction::Popup(menu.clone()),
@@ -1555,6 +1556,7 @@ impl Desktop {
                                 let menu_owner = desktop.clone();
                                 out.push(
                                     line.on_mouse_down(MouseButton::Right, move |_, window, cx| {
+                                        cx.stop_propagation();
                                         let _ = menu_owner.update(cx, |this, cx| {
                                             this.act(
                                                 FrontendAction::Popup(menu.clone()),

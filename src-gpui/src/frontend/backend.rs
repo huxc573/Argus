@@ -1533,6 +1533,22 @@ impl Desktop {
                 self.prefs.set("cpuPage", page);
             }
             FrontendAction::Invoke(cmd) => match cmd {
+                UiCommand::OpenNativeTaskManager => {
+                    if self.overlay.busy.contains("nativeTaskmgr") {
+                        return;
+                    }
+                    if self.options.fixture.is_none() {
+                        self.overlay.busy.insert("nativeTaskmgr".into());
+                        self.overlay.errors.remove("taskmgr");
+                    }
+                    self.request(
+                        AppCommand::OpenNativeTaskManager,
+                        None,
+                        RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                }
                 UiCommand::SetDesktopMonitor(patch) => self.change_monitor(
                     crate::frontend::monitors::MonitorPatch::Desktop(patch),
                     window,

@@ -1342,6 +1342,7 @@ pub enum UiCommand {
         name: Option<String>,
     },
     OpenUserAccounts,
+    OpenNativeTaskManager,
     SetTheme {
         theme: Theme,
     },
@@ -1437,6 +1438,9 @@ impl UiCommand {
                 },
             ),
             Self::OpenUserAccounts => (AppCommand::OpenUserAccounts, RequestMeta::default()),
+            Self::OpenNativeTaskManager => {
+                (AppCommand::OpenNativeTaskManager, RequestMeta::default())
+            }
             Self::SetTheme { theme } => (AppCommand::SetTheme { theme }, RequestMeta::default()),
             Self::SetTray(patch) => (AppCommand::SetTray(patch), RequestMeta::default()),
             Self::SetDesktopMonitor(patch) => {
