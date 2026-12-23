@@ -118,6 +118,7 @@ pub fn detect() -> BuildVersion {
         Ok(metadata) => Some(metadata.trim().to_owned()).filter(|m| !m.is_empty()),
         Err(_) => match (release, count, hash) {
             (false, Some(count), Some(hash)) => Some(match dev_count {
+                Some(dev) if branch == "enhance" => format!("main-Dev{dev}"),
                 Some(dev) => format!("dev{dev}.g{hash}"),
                 None => format!("{count}.g{hash}"),
             }),

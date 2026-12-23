@@ -29,16 +29,16 @@ fn main() {
             std::env::var("PROFILE")
                 .is_ok_and(|profile| matches!(profile.as_str(), "release" | "dev-installer"))
                 .then(|| {
-                // The helpers are next to Cargo's `build` directory. How deep
-                // OUT_DIR lies below it depends on the Cargo version
-                // (`build/<package>-<hash>/out`, `build/<package>/<hash>/out`
-                // since 1.100).
-                out.ancestors()
-                    .find(|path| path.file_name().is_some_and(|name| name == "build"))
-                    .and_then(std::path::Path::parent)
-                    .expect("Cargo profile directory")
-                    .to_owned()
-            })
+                    // The helpers are next to Cargo's `build` directory. How deep
+                    // OUT_DIR lies below it depends on the Cargo version
+                    // (`build/<package>-<hash>/out`, `build/<package>/<hash>/out`
+                    // since 1.100).
+                    out.ancestors()
+                        .find(|path| path.file_name().is_some_and(|name| name == "build"))
+                        .and_then(std::path::Path::parent)
+                        .expect("Cargo profile directory")
+                        .to_owned()
+                })
         });
     let code = if let Some(path) = assets {
         let launcher = path.join("argus-taskmgr-launcher.exe");
