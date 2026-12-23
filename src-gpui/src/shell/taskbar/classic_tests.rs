@@ -81,28 +81,20 @@ impl Fixture {
         }
         register(buttons, Some(button_proc), None);
         register(WINDOW_CLASS, Some(window_procedure), None);
-        let along = |start, length, thickness| {
+        let along = |start, length| {
             if vertical {
-                [0, start, thickness, length]
+                [0, start, 48, length]
             } else {
-                [start, 0, length, thickness]
+                [start, 0, length, 48]
             }
         };
         let length = if vertical { 700 } else { 980 };
-        let host = window(root, None, along(0, length, 48));
+        let host = window(root, None, along(0, length));
         let scale = unsafe { GetDpiForWindow(host) }.max(96) as f32 / 96.;
-        // A 48-DIP taskbar, as the tests assume at every display scale.
-        let thickness = (48. * scale).round() as i32;
-        if thickness != 48 {
-            let [x, y, w, h] = along(0, length, thickness);
-            unsafe {
-                SetWindowPos(host, None, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER).unwrap();
-            }
-        }
         let clock = if vertical { 72. } else { 160. };
         let end = length - (clock * scale).round() as i32;
-        let strip = window(strip, Some(host), along(0, end, thickness));
-        let buttons = window(buttons, Some(strip), along(end - 196, 196, thickness));
+        let strip = window(strip, Some(host), along(0, end));
+        let buttons = window(buttons, Some(strip), along(end - 196, 196));
         // A classic taskbar shows the list that draws its buttons, as
         // Windows 11's own taskbar does not (`laid_out_classic`). The hidden
         // root keeps it off the screen.
