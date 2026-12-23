@@ -411,5 +411,40 @@
     "full": "Geçmiş kaydedilmiyor: geçmiş klasörünün bulunduğu sürücü dolu.",
     "other": "Geçmiş kaydedilmiyor: geçmiş klasörüne yazılamadı. Ayrıntılar için tanılama günlüğüne bakın.",
     "locate": "Konumu değiştir"
+  },
+  "traffic": {
+    "title": "Trafik",
+    "list": "Liste",
+    "calendar": "Takvim",
+    "today": "Bugünkü trafik",
+    "month": "Bu ay",
+    "recorded": "Kayıtlı",
+    "allRecords": "Tüm kayıtlar",
+    "upload": "Yükleme",
+    "download": "İndirme",
+    "total": "Toplam trafik",
+    "chart": "Grafik",
+    "date": "Tarih",
+    "days": {
+      "one": "{count} gün",
+      "other": "{count} gün"
+    },
+    "averagePerDay": "Günlük ortalama {value}",
+    "peakDay": "En yüksek {date} · {value}",
+    "period": "Gruplama",
+    "periodDay": "Günlük",
+    "periodWeek": "Haftalık",
+    "periodMonth": "Aylık",
+    "scale": "Grafik ölçeği",
+    "scaleLog": "Logaritmik ölçek",
+    "scaleLinear": "Doğrusal ölçek",
+    "monthOverview": "Ay özeti",
+    "tier": "Trafik ölçeği",
+    "tier0": "0 – 1 GB",
+    "tier1": "1 – 10 GB",
+    "tier2": "10 – 100 GB",
+    "tier3": "100 GB – 1 TB",
+    "tier4": "1 TB+",
+    "estimate": "Kaydedilen hızların integraliyle tahmin edilir; çalışmayan ve duraklatılan süreler sayılmaz."
   }
 }

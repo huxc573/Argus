@@ -31,7 +31,7 @@ use argus_app::commands::{AppInfo, HistoryUsageView};
 use argus_app::config::{BuildKind, build_kind};
 use argus_core::connections::Connection;
 use argus_core::history::{
-    HistoryChannel, HistoryEvents, HistoryFrame, HistorySeries, HistoryTable,
+    HistoryChannel, HistoryEvents, HistoryFrame, HistorySeries, HistoryTable, TrafficSummary,
 };
 use argus_core::services::ServiceInfo;
 use argus_core::startup::StartupItem;
@@ -274,6 +274,9 @@ fn answer(answer: Answer, given: &Value) -> Result<Entry, Refused> {
             })
         }
         Answer::HistoryDays => answered::<HistorySeries>(answer, given, AppReply::Series),
+        Answer::HistoryTraffic => {
+            answered::<TrafficSummary>(answer, given, AppReply::HistoryTraffic)
+        }
         Answer::HistoryEvents => answered::<HistoryEvents>(answer, given, AppReply::HistoryEvents),
         Answer::HistoryPoints => read::<PointsGiven>(given).map(|(read, _)| {
             Entry::HistoryPoints(GivenPoints {

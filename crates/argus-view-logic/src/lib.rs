@@ -36,6 +36,7 @@ pub mod selection;
 pub mod sensor_gap;
 pub mod signatures;
 pub mod taskbar_layout;
+pub mod traffic;
 pub mod treemap;
 pub mod type_ahead;
 pub mod units;

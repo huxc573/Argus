@@ -75,6 +75,9 @@ impl Desktop {
             "settingsSection" => {
                 FrontendAction::SettingsSection(value.as_str().unwrap_or_default().to_owned())
             }
+            "historyPage" if value.as_str() == Some("traffic") => {
+                FrontendAction::OpenHistoryTraffic
+            }
             "historyPage" => FrontendAction::HistoryPage(pages::history::Source::named(
                 value.as_str().unwrap_or_default(),
             )),

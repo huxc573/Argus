@@ -257,17 +257,17 @@ fn visit_sealed_sys_frames(
     pred: &mut ChunkPredictor,
     s: &mut SealedSysScratch,
     want_range: &std::ops::Range<usize>,
-    visit: &mut impl FnMut(i64, &[f64]),
+    visit: &mut impl FnMut(i64, i64, &[f64]),
 ) -> Option<()> {
     let m = clocks.len();
     if let Some(offset) = load_sealed_sys(deflate_sys, m, s)? {
         let mut sys_cursor = &s.decomp[offset..];
-        for (frame_idx, &(ts, awake, _span)) in clocks.iter().enumerate() {
+        for (frame_idx, &(ts, awake, span)) in clocks.iter().enumerate() {
             pred.prev_ts = ts;
             pred.prev_awake = awake;
             let values = decode_sys_raw_in_place(take_len_prefixed(&mut sys_cursor)?, plan, pred)?;
             if want_range.contains(&frame_idx) {
-                visit(ts, values);
+                visit(ts, span, values);
             }
             if frame_idx + 1 >= want_range.end {
                 break;
@@ -275,7 +275,7 @@ fn visit_sealed_sys_frames(
         }
         return Some(());
     }
-    for (frame_idx, &(ts, awake, _span)) in clocks.iter().enumerate() {
+    for (frame_idx, &(ts, awake, span)) in clocks.iter().enumerate() {
         pred.prev_ts = ts;
         pred.prev_awake = awake;
         let values = match gather_sealed_sys_frame(s, m, frame_idx) {
@@ -283,7 +283,7 @@ fn visit_sealed_sys_frames(
             None => decode_sys_raw_in_place(&[], plan, pred)?,
         };
         if want_range.contains(&frame_idx) {
-            visit(ts, values);
+            visit(ts, span, values);
         }
         if frame_idx + 1 >= want_range.end {
             break;
@@ -300,7 +300,7 @@ pub(in crate::history) fn visit_v5_chunk_sys_frames(
     pred: &mut ChunkPredictor,
     sys_dec: &mut CausalLzDecoder,
     want_range: std::ops::Range<usize>,
-    mut visit: impl FnMut(i64, &[f64]),
+    mut visit: impl FnMut(i64, i64, &[f64]),
 ) -> Option<()> {
     if want_range.is_empty() || want_range.end > usize::from(MAX_CHUNK_FRAMES) {
         return want_range.is_empty().then_some(());
@@ -328,7 +328,7 @@ pub(in crate::history) fn visit_v5_chunk_sys_frames(
         let sys_raw = sys_dec.decode_frame(frame.sys_lz)?;
         let values = decode_sys_raw_in_place(sys_raw, plan, pred)?;
         if want_range.contains(&frame_idx) {
-            visit(frame.ts, values);
+            visit(frame.ts, frame.span, values);
         }
         if frame_idx + 1 >= want_range.end {
             break;

@@ -20,6 +20,7 @@ mod settings;
 mod state;
 mod table;
 mod tip;
+mod traffic;
 mod transition;
 
 use crate::frontend::held::Heard;
@@ -31,6 +32,7 @@ use readings::Reading;
 use series::{FRAME, HOUR, MINUTE, Points, SECOND};
 pub(in crate::frontend) use state::{HistoryState, Source};
 use state::{Range, TableMode, Trends};
+pub(in crate::frontend) use traffic::{TrafficState, TrafficView};
 
 /// Commands from the page's menus and buttons.
 #[derive(Clone, Debug)]
@@ -758,7 +760,7 @@ impl Desktop {
 
     /// Whether the history page currently draws its process table search box.
     pub(in crate::frontend) fn history_has_search(&self) -> bool {
-        self.perf.history.source == Source::System
+        !self.perf.traffic_open && self.perf.history.source == Source::System
     }
 
     /// Whether a history input stored in `overlay.inputs` is currently drawn.
@@ -1022,8 +1024,9 @@ impl Desktop {
     /// its own (window, lanes, readings), the other one waits. Whether the
     /// page changed.
     pub(in crate::frontend) fn set_history_page(&mut self, page: Source) -> bool {
+        let left_traffic = std::mem::replace(&mut self.perf.traffic_open, false);
         if self.perf.history.source == page {
-            return false;
+            return left_traffic;
         }
         std::mem::swap(&mut self.perf.history, &mut self.perf.history_parked);
         self.perf.history.hover = None;
@@ -1148,6 +1151,10 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.perf.traffic_open {
+            self.traffic_load(window, cx);
+            return;
+        }
         self.load_watch(window, cx);
         self.history_restore();
         if self.options.fixture.is_some() {
@@ -1256,6 +1263,10 @@ impl Desktop {
     /// once (`HistoryState::settle`), with no pointer or drag left over from
     /// when the page was last shown.
     pub(in crate::frontend) fn history_enter(&mut self) {
+        if self.perf.traffic_open {
+            self.traffic_restore();
+            return;
+        }
         self.history_restore();
         let clock = self.history_clock();
         self.perf.history.anchor(clock);
@@ -1270,6 +1281,10 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.nav.page == Page::History && self.perf.traffic_open {
+            self.traffic_load(window, cx);
+            return;
+        }
         if self.nav.page == Page::History && self.history_gpus_changed() {
             self.history_redraw(window, cx);
         }
@@ -1662,6 +1677,17 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) -> bool {
         use crate::app_command::{AppReply, HistoryPart, PendingCommand};
+        if matches!(pending, PendingCommand::Unit("history_traffic")) {
+            if let Ok(reply) = result {
+                self.held.keep(&Answer::HistoryTraffic, reply);
+                if self.nav.page == Page::History && self.perf.traffic_open {
+                    self.history_redraw(window, cx);
+                } else {
+                    cx.notify();
+                }
+            }
+            return true;
+        }
         if !matches!(
             pending,
             PendingCommand::HistoryPoints { .. }
@@ -2089,6 +2115,9 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.perf.traffic_open {
+            return false;
+        }
         // The range's drop-down takes the arrows, Enter, Space and Esc while
         // open, as a combo box holding the focus does.
         if self.history_ranges_open() {
@@ -2212,28 +2241,33 @@ impl Desktop {
     /// on system history, following or jumping back to latest.
     pub(in crate::frontend) fn history_controls(&self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
-        let pages = self.segments(
-            "history-page",
-            Source::ALL
-                .into_iter()
-                .map(|page| {
-                    let title = match page {
-                        Source::System => label("history.page.system"),
-                        Source::Watch => label("history.watch.title"),
-                    };
-                    (
-                        title,
-                        None,
-                        FrontendAction::HistoryPage(page),
-                        self.perf.history.source == page,
-                    )
-                })
-                .collect(),
-            cx,
+        let traffic_open = self.perf.traffic_open;
+        let mut choices = Vec::with_capacity(3);
+        for page in Source::ALL {
+            let title = match page {
+                Source::System => label("history.page.system"),
+                Source::Watch => label("history.watch.title"),
+            };
+            choices.push((
+                title,
+                None,
+                FrontendAction::HistoryPage(page),
+                !traffic_open && self.perf.history.source == page,
+            ));
+        }
+        choices.insert(
+            1,
+            (
+                label("history.traffic.title"),
+                None,
+                FrontendAction::OpenHistoryTraffic,
+                traffic_open,
+            ),
         );
+        let pages = self.segments("history-page", choices, cx);
         let mut row = div().flex().items_center().gap(px(8.));
         // An observed run that ended has nothing newer to follow.
-        if self.history_source_live() {
+        if !traffic_open && self.history_source_live() {
             let follow = self.perf.history.follow;
             let live = if follow {
                 // Following: a quiet mark rather than a button; a click pauses.
@@ -2281,7 +2315,7 @@ impl Desktop {
     /// draw (on system history), and the history settings.
     pub(in crate::frontend) fn history_more_items(&self) -> Vec<MenuItem> {
         let mut items = Vec::new();
-        {
+        if !self.perf.traffic_open {
             items.push(
                 MenuItem::new(
                     label("history.menu.band"),
@@ -2304,7 +2338,7 @@ impl Desktop {
     pub(in crate::frontend) fn history_inspect(&self, window: &Window, cx: &App) -> Value {
         let h = &self.perf.history;
         json!({
-            "page": h.source.as_str(),
+            "page": if self.perf.traffic_open { "traffic" } else { h.source.as_str() },
             "follow": h.follow,
             "picker": h.picker.is_some(),
             "pickerState": h.picker.as_ref().map(|picker| {
@@ -2329,6 +2363,13 @@ impl Desktop {
             "hover": h.hover.map(|hover| hover.at),
             "tableScrollY": f32::from(h.table_scroll.0.borrow().base_handle.offset().y).abs(),
             "tableScrollMax": f32::from(h.table_scroll.0.borrow().base_handle.max_offset().y),
+            "traffic": json!({
+                "view": self.perf.history_traffic.view.key(),
+                "period": self.perf.history_traffic.period.key(),
+                "scale": self.perf.history_traffic.scale.key(),
+                "month": self.perf.history_traffic.month.map(|(y, m)| format!("{y:04}-{m:02}")),
+                "days": self.held.history_traffic.get().map_or(0, |s| s.days.len()),
+            }),
         })
     }
 
@@ -2337,6 +2378,9 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.perf.traffic_open {
+            return self.traffic_view(window, cx);
+        }
         // No observation yet, or one that cannot be read: what to do instead.
         if self.perf.history.source == Source::Watch && self.held.process_watch.get().is_none() {
             return self.watch_view(window, cx);

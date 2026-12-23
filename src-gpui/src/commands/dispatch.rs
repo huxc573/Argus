@@ -285,6 +285,7 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
             dir, from, to, trend, points,
         )?)),
         AppCommand::HistoryUsage => Ok(AppReply::HistoryUsage(commands::history_usage(host))),
+        AppCommand::HistoryTraffic => Ok(AppReply::HistoryTraffic(commands::history_traffic(dir))),
         AppCommand::WatchProcess { action } => Ok(AppReply::WatchProcess(commands::watch_process(
             host, action,
         )?)),

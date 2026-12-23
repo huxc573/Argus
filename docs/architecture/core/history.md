@@ -26,6 +26,7 @@
 | `writer/` | 日文件打开与写入：采样线程暂存、`.tail` 两代轮换、后台 `argus-hist-seal` 封块线程与断尾恢复 |
 | `index/`、`summaries.rs` | 日索引构建、有界 LRU 缓存与空闲回收、解码缓存及 `.tail` 叠加 |
 | `reading.rs`、`series.rs`、`table/`、`events.rs` | 跨日帧/曲线/空档查询、并行区间进程表累计与历史资源事件扫描 |
+| `traffic.rs` | 按 15 分钟 UTC 桶积分历史网络速率，并按本地日历日在应用层分组 |
 | `files.rs`、`maintenance.rs`、`usage.rs`、`directory.rs`、`migration.rs`、`health.rs` | 日文件清理与保留、空间统计、目录迁移、写入健康与跨权限核对（`standard_access.rs`） |
 
 ### 写入与退出
@@ -64,6 +65,8 @@ v5 按 15 分钟（至多 180 帧）列式封块。封块前，每提交一个�
 曲线和区间进程表使用有效汇总，缺失或损坏时读取原始帧。最近十分钟的样本通过不可变快照供查询线程读取。
 
 历史曲线单次最多查询 100,000 个时间桶，区间进程表每行最多 4,096 个趋势点。
+
+流量统计经 `history::traffic_series` 读取 v3 至 v6 各格式记录中的系统网络接收与发送速率，按每段有效记录的覆盖时长积分，并切分到 15 分钟 UTC 桶；空档和未覆盖时段不累计。`argus_app::commands::history_traffic` 再按本地时区偏移将这些桶归入本地日期，界面逻辑在 `argus-view-logic` 的 `traffic` 模块按日、周、月聚合、计算色阶与条形比例。
 
 ### 历史事件
 

@@ -1,0 +1,17 @@
+{
+  "about": "历史页的流量统计子页：从列表视图切换到日历视图，核对今日与本月卡片、已记录天数以及日历的上一月与回到今天。",
+  "window": [1280, 900],
+  "steps": [
+    { "control": { "page": "history", "preference": { "historyPage": "traffic" } }, "inspect": "layout", "label": "list", "capture": "list",
+      "expect": { "history.page": "traffic", "history.traffic.view": "list", "history.traffic.period": "day", "history.traffic.scale": "log", "history.traffic.days": 55 } },
+    { "control": { "mouse": { "type": "down", "x": 122, "y": 217 } }, "wait": 40 },
+    { "control": { "mouse": { "type": "up", "x": 122, "y": 217 } }, "wait": 300, "inspect": "layout", "label": "calendar", "capture": "calendar",
+      "expect": { "history.traffic.view": "calendar", "history.traffic.month": "2026-10" } },
+    { "control": { "mouse": { "type": "down", "x": 1047, "y": 223 } }, "wait": 40 },
+    { "control": { "mouse": { "type": "up", "x": 1047, "y": 223 } }, "wait": 200, "inspect": "layout", "label": "previous-month",
+      "expect": { "history.traffic.month": "2026-09" } },
+    { "control": { "mouse": { "type": "down", "x": 1236, "y": 223 } }, "wait": 40 },
+    { "control": { "mouse": { "type": "up", "x": 1236, "y": 223 } }, "wait": 200, "inspect": "layout", "label": "this-month",
+      "expect": { "history.traffic.month": "2026-10" } }
+  ]
+}
