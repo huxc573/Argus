@@ -28,6 +28,7 @@ CI 的 `check.yml` 运行同一项检查；`pnpm verify` 在这三个包有改�
 | `--arch x64`、`--arch arm64` | `build.mjs`、`bundle.mjs` | 指定目标架构，不指定时跟随当前 Windows 架构 |
 | `--skip-helpers` | `build.mjs` | 复用已签名的辅助程序，供签名流水线使用 |
 | `--quick` | `build.mjs` | 以 `quick` 配置构建，见 [quick 构建](#quick-构建) |
+| `--dev` | `build.mjs` | 发布构建也按分支构建次数显示 `devN`；`pnpm bundle:dev` 或 `start.bat build dev-installer` 生成开发安装包 |
 
 交叉指定其他架构时，`build.mjs` 输出到 `target/<triple>/release`。`bundle.mjs` 生成对应架构的安装包。
 

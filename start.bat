@@ -53,6 +53,10 @@ if /i "%~2"=="installer" (
   call pnpm bundle || goto :fail
   echo.
   call :say "[完成] 安装包位于 target\release\bundle\nsis" "[done] The installer is in target\release\bundle\nsis"
+) else if /i "%~2"=="dev-installer" (
+  call pnpm bundle:dev || goto :fail
+  echo.
+  call :say "[完成] 开发安装包（版本带 DevN）位于 target\release\bundle\nsis" "[done] The development installer (with DevN) is in target\release\bundle\nsis"
 ) else (
   call pnpm build || goto :fail
   echo.
@@ -73,6 +77,7 @@ echo   dev              默认。启动 GPUI 原生界面，修改后自动重�
 echo   check            文案检查、脚本与 Rust 测试、rustfmt、Clippy
 echo   build            发布构建，生成 target\release\argus.exe
 echo   build installer  发布构建并打包 NSIS 安装程序
+echo   build dev-installer  发布构建并打包带 DevN 的 NSIS 安装程序
 echo   clean            清理应用编译产物，保留依赖缓存
 echo   clean all        清空全部 Rust 构建缓存，下次构建需要重新编译依赖
 echo.
@@ -87,6 +92,7 @@ echo   dev              Default. Starts the native GPUI build and rebuilds it af
 echo   check            Locale checks, script and Rust tests, rustfmt, Clippy
 echo   build            Release build: target\release\argus.exe
 echo   build installer  Release build and the NSIS installer
+echo   build dev-installer  Release build and the NSIS installer with a DevN version
 echo   clean            Removes the application's build output, keeps the dependency cache
 echo   clean all        Clears the whole Rust build cache; dependencies are rebuilt next time
 echo.

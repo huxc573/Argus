@@ -1,6 +1,6 @@
 // Build the native host after its embedded task manager helpers.
 //
-//   node scripts/build.mjs [--arch x64|arm64] [--installer | --bundle-only] [--skip-helpers]
+//   node scripts/build.mjs [--arch x64|arm64] [--installer | --bundle-only] [--skip-helpers] [--dev]
 //   node scripts/build.mjs [--arch x64|arm64] --quick   target/[<triple>/]quick/argus.exe
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -9,8 +9,10 @@ const root = resolve(import.meta.dirname, "..");
 const { arch: requestedArch, rest } = parseArchFlag(process.argv.slice(2));
 const target = resolveWindowsTarget(requestedArch);
 const args = new Set(rest);
+const dev = args.has("--dev");
+const env = dev ? { ...process.env, ARGUS_DEV_BUILD: "1" } : process.env;
 const run = (program, argv) => {
-  const result = spawnSync(program, argv, { cwd: root, stdio: "inherit", windowsHide: true });
+  const result = spawnSync(program, argv, { cwd: root, stdio: "inherit", windowsHide: true, env });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 };

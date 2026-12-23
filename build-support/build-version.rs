@@ -3,11 +3,14 @@
 //! SemVer build metadata naming its commit: `0.3.4+583.g4c638d7`, the number
 //! of commits up to it and its abbreviated hash. Development builds advance a
 //! per-branch build count instead and prefix it with `dev`, so they read
-//! `0.3.4+dev3.g4c638d7`, and the interface also shows `<branch>-Dev3`. Build
-//! metadata takes no part in version precedence, so a test build still
-//! compares as the release it follows: comparisons (updates, the privileged
-//! service, the first start of a version) keep the package version.
-//! `ARGUS_BUILD_METADATA` sets the metadata instead; empty leaves it out.
+//! `0.3.4+dev3.g4c638d7`, and the interface also shows `<branch>-Dev3`.
+//! `ARGUS_DEV_BUILD=1` makes a release build show the same way (used for the
+//! local integration installer); the `enhance` integration branch presents
+//! itself as `main-Dev<count>`. Build metadata takes no part in version
+//! precedence, so a test build still compares as the release it follows:
+//! comparisons (updates, the privileged service, the first start of a
+//! version) keep the package version. `ARGUS_BUILD_METADATA` sets the
+//! metadata instead; empty leaves it out.
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -22,6 +25,11 @@ pub struct BuildVersion {
     pub build: u16,
     /// `<branch>-Dev<count>`, only on development builds.
     pub dev_label: Option<String>,
+}
+
+/// The name shown before `-Dev<count>` in the interface.
+fn dev_label_branch(branch: &str) -> &str {
+    if branch == "enhance" { "main" } else { branch }
 }
 
 /// The next build number of `branch`, recorded in the repository's common git
@@ -60,6 +68,8 @@ fn next_dev_build(git: &impl Fn(&[&str]) -> Option<String>, dir: &Path, branch: 
 pub fn detect() -> BuildVersion {
     let version = env::var("CARGO_PKG_VERSION").unwrap();
     let development = env::var("PROFILE").is_ok_and(|profile| profile == "debug");
+    let dev_build =
+        development || env::var("ARGUS_DEV_BUILD").is_ok_and(|value| value.trim() == "1");
     let dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let git = |args: &[&str]| {
         Command::new("git")
@@ -71,6 +81,7 @@ pub fn detect() -> BuildVersion {
             .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
     };
     println!("cargo:rerun-if-env-changed=ARGUS_BUILD_METADATA");
+    println!("cargo:rerun-if-env-changed=ARGUS_DEV_BUILD");
     // Again when HEAD moves or a tag is made. Only paths that exist: Cargo
     // runs a build script that watches a missing file on every build.
     let head = git(&["symbolic-ref", "-q", "HEAD"]);
@@ -87,7 +98,7 @@ pub fn detect() -> BuildVersion {
     }
     // Development builds count source builds of the branch: the script runs
     // again whenever a file of the interface crate changes.
-    if development {
+    if dev_build {
         println!("cargo:rerun-if-changed={}", dir.join("src").display());
         println!(
             "cargo:rerun-if-changed={}",
@@ -99,7 +110,7 @@ pub fn detect() -> BuildVersion {
         Some(branch) if branch != "HEAD" => branch,
         _ => "detached".to_owned(),
     };
-    let dev_count = development.then(|| next_dev_build(&git, &dir, &branch));
+    let dev_count = dev_build.then(|| next_dev_build(&git, &dir, &branch));
     let release = git(&["tag", "--points-at", "HEAD"])
         .is_some_and(|tags| tags.lines().any(|tag| tag == format!("v{version}")));
     let hash = git(&["rev-parse", "--short=7", "HEAD"]);
@@ -128,6 +139,6 @@ pub fn detect() -> BuildVersion {
         build: metadata
             .and(count)
             .map_or(0, |count| count.min(u32::from(u16::MAX)) as u16),
-        dev_label: dev_count.map(|dev| format!("{branch}-Dev{dev}")),
+        dev_label: dev_count.map(|dev| format!("{}-Dev{dev}", dev_label_branch(&branch))),
     }
 }
