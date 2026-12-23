@@ -1,5 +1,5 @@
 {
-  "about": "检查主界面空白处的右键菜单：在服务页的空白处右击打开菜单，核对各项顺序、当前页与置顶状态，展开“切换页面”子菜单并核对当前页打勾与 Ctrl+1–9 提示；从菜单暂停与切换置顶后重新打开菜单与布局，核对状态随菜单和标题栏同步；选择“临时打开系统任务管理器”时以 skippedRequest 核对发出的命令；表格行的右键菜单与表头保持原有行为。",
+  "about": "检查主界面空白处的右键菜单：在服务页的空白处右击打开菜单，核对各项顺序、当前页与置顶状态，展开“切换页面”子菜单并核对当前页打勾与 Ctrl+1–9 提示；从菜单暂停与切换置顶后重新打开菜单与布局，核对状态随菜单和标题栏同步；选择“临时打开系统任务管理器”时以 skippedRequest 核对发出的命令；表格行的右键菜单与表头保持原有行为；标题栏、标签栏空白处右击与左上角图标左击也打开同一菜单，状态栏与侧边导航栏空白处同样打开。",
   "window": [1240, 860],
   "steps": [
     { "note": "Services page: a right press below the rows opens the blank-area menu." },
@@ -53,7 +53,16 @@
       "expect": { "state.open": true }, "expectNot": { "state.items.0": "运行新任务…" } },
     { "control": { "keys": ["escape"] } },
 
-    { "note": "The status bar's blank space and the side navigation's blank space open the same menu." },
+    { "note": "The status bar's blank space, the title bar, the tab bar, the logo and the side navigation's blank space open the same menu." },
+    { "control": { "pointer": { "at": [900, 24], "event": "context" } }, "inspect": "menu", "label": "title-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "pointer": { "at": [700, 60], "event": "context" } }, "inspect": "menu", "label": "tab-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "clickAnchor": "title-logo" }, "inspect": "menu", "label": "logo-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
     { "control": { "pointer": { "at": [600, 840], "event": "context" } }, "inspect": "menu", "label": "status-blank",
       "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
     { "control": { "keys": ["escape"] } },

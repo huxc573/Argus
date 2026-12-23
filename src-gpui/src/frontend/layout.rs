@@ -482,7 +482,6 @@ impl Desktop {
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.act(FrontendAction::Page(page), window, cx);
                 }))
-                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                 .when(page == Page::History, |tab| {
                     tab.on_hover(cx.listener(|this, hovered: &bool, window, cx| {
                         if *hovered {
@@ -848,8 +847,34 @@ impl Desktop {
         let p = self.nav.palette;
         let navigation_at_top = self.navigation_at_top(window);
         let window_brand: SharedString = argus_app::config::app_title().into();
+        // Development builds carry `dev<commit count>` in their build metadata;
+        // show it beside the brand so a running instance is easy to identify.
+        let dev_build = env!("ARGUS_VERSION")
+            .split_once('+')
+            .and_then(|(_, metadata)| metadata.split('.').next())
+            .filter(|metadata| metadata.starts_with("dev"))
+            .map(str::to_owned);
         let owner = cx.entity().downgrade();
         let height = theme::dimension("toolbarHeight");
+        let logo_hover = p.hover;
+        let logo = div()
+            .id("title-logo")
+            .relative()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(4.))
+            .hover(move |s| s.bg(logo_hover))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.blank_context_menu(window.mouse_position(), window, cx);
+            }))
+            // 24 px: a pixel master at every standard scaling
+            // (24/30/36/42/48 device pixels, as on the taskbar).
+            .child(widgets::logo(24.))
+            .when(self.options.test, |d| {
+                d.child(anchor_probe("title-logo", self.nav.anchors.clone()))
+            });
         let start = div()
             .flex()
             .items_center()
@@ -862,10 +887,16 @@ impl Desktop {
             })
             .text_size(theme::font(14.))
             .text_color(p.ink)
-            // 24 px: a pixel master at every standard scaling
-            // (24/30/36/42/48 device pixels, as on the taskbar).
-            .child(widgets::logo(24.))
+            .child(logo)
             .child(window_brand)
+            .when_some(dev_build, |d, tag| {
+                d.child(
+                    div()
+                        .text_size(theme::font(11.))
+                        .text_color(p.muted)
+                        .child(tag),
+                )
+            })
             .on_prepaint(track_title(
                 0,
                 self.nav.toolbar_regions.clone(),
@@ -890,6 +921,13 @@ impl Desktop {
                         .pl(px(12.))
                         .pr(px(4.))
                         .child(start)
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                                cx.stop_propagation();
+                                this.blank_context_menu(event.position, window, cx);
+                            }),
+                        )
                         .on_prepaint(track_title(2, self.nav.toolbar_regions.clone(), owner)),
                     height,
                     window,
@@ -1092,6 +1130,7 @@ impl Desktop {
             .gap_2()
             .flex_shrink_0()
             .occlude()
+            .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
             .when_some(inline, |d, controls| {
                 d.child(controls)
                     .child(div().w(px(1.)).h(px(20.)).mx_1().bg(p.stroke))
@@ -1111,6 +1150,13 @@ impl Desktop {
             .flex_shrink_0()
             .flex()
             .flex_col()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.blank_context_menu(event.position, window, cx);
+                }),
+            )
             .pl(px(if self.navigation_at_top(window) {
                 12.
             } else {

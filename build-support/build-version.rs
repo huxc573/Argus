@@ -1,11 +1,12 @@
 //! The version a build shows. A release build (its commit tagged
 //! `v<version>`) shows the package version alone; any other build adds
 //! SemVer build metadata naming its commit: `0.3.4+583.g4c638d7`, the number
-//! of commits up to it and its abbreviated hash. Build metadata takes no part
-//! in version precedence, so a test build still compares as the release it
-//! follows: comparisons (updates, the privileged service, the first start of
-//! a version) keep the package version. `ARGUS_BUILD_METADATA` sets the
-//! metadata instead; empty leaves it out.
+//! of commits up to it and its abbreviated hash. Development builds prefix
+//! the number with `dev`, so they read `0.3.4+dev583.g4c638d7`. Build metadata
+//! takes no part in version precedence, so a test build still compares as the
+//! release it follows: comparisons (updates, the privileged service, the
+//! first start of a version) keep the package version.
+//! `ARGUS_BUILD_METADATA` sets the metadata instead; empty leaves it out.
 use std::{
     env,
     path::{Path, PathBuf},
@@ -13,7 +14,7 @@ use std::{
 };
 
 pub struct BuildVersion {
-    /// `0.3.4`, or `0.3.4+583.g4c638d7`.
+    /// `0.3.4`, `0.3.4+583.g4c638d7`, or `0.3.4+dev583.g4c638d7`.
     pub full: String,
     /// The number of commits, for the last part of the numeric file version
     /// (0 for a release build).
@@ -22,6 +23,7 @@ pub struct BuildVersion {
 
 pub fn detect() -> BuildVersion {
     let version = env::var("CARGO_PKG_VERSION").unwrap();
+    let development = env::var("PROFILE").is_ok_and(|profile| profile == "debug");
     let dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let git = |args: &[&str]| {
         Command::new("git")
@@ -54,7 +56,10 @@ pub fn detect() -> BuildVersion {
             let release = git(&["tag", "--points-at", "HEAD"])
                 .is_some_and(|tags| tags.lines().any(|tag| tag == format!("v{version}")));
             match (release, count, git(&["rev-parse", "--short=7", "HEAD"])) {
-                (false, Some(count), Some(hash)) => Some(format!("{count}.g{hash}")),
+                (false, Some(count), Some(hash)) => Some(format!(
+                    "{}{count}.g{hash}",
+                    if development { "dev" } else { "" }
+                )),
                 _ => None,
             }
         }
