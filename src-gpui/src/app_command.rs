@@ -1314,6 +1314,7 @@ impl AppCommand {
 /// Cloneable UI action payloads carried inside menu items and buttons (`Action::Invoke`).
 /// Intentionally excludes `RunTask` so `TaskOptions` stays strictly move-only.
 #[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum UiCommand {
     OpenServicesConsole,
     ControlService {

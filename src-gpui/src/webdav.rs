@@ -267,12 +267,12 @@ pub fn backup_now(
         if !status.is_success() {
             return Err(status_error(status));
         }
-        if config.keep_count > 0 {
-            if let Ok(entries) = list_remote_raw(&client, config).await {
-                for name in expired_backups(&entries, &device, config.keep_count) {
-                    if let Ok(url) = dav_url(config, &remote_path(&dir, &name)) {
-                        let _ = auth(client.delete(url), config).send().await;
-                    }
+        if config.keep_count > 0
+            && let Ok(entries) = list_remote_raw(&client, config).await
+        {
+            for name in expired_backups(&entries, &device, config.keep_count) {
+                if let Ok(url) = dav_url(config, &remote_path(&dir, &name)) {
+                    let _ = auth(client.delete(url), config).send().await;
                 }
             }
         }
@@ -585,8 +585,8 @@ pub fn list_remote(config: &WebDavConfig) -> Result<Vec<RemoteBackup>, String> {
             };
             let mut size = None;
             let mut modified = None;
-            if let Ok(url) = dav_url(config, &remote_path(&dir, &name)) {
-                if let Ok(resp) = auth(
+            if let Ok(url) = dav_url(config, &remote_path(&dir, &name))
+                && let Ok(resp) = auth(
                     client
                         .request(reqwest::Method::from_bytes(b"PROPFIND").unwrap(), url)
                         .header("Depth", "0")
@@ -595,26 +595,19 @@ pub fn list_remote(config: &WebDavConfig) -> Result<Vec<RemoteBackup>, String> {
                 )
                 .send()
                 .await
-                {
-                    if let Ok(text) = resp.text().await {
-                        if let Ok(doc) = roxmltree::Document::parse(&text) {
-                            size = doc
-                                .descendants()
-                                .find(|n| {
-                                    n.is_element() && n.tag_name().name() == "getcontentlength"
-                                })
-                                .and_then(|n| n.text())
-                                .and_then(|t| t.trim().parse::<u64>().ok());
-                            modified = doc
-                                .descendants()
-                                .find(|n| {
-                                    n.is_element() && n.tag_name().name() == "getlastmodified"
-                                })
-                                .and_then(|n| n.text())
-                                .map(str::to_owned);
-                        }
-                    }
-                }
+                && let Ok(text) = resp.text().await
+                && let Ok(doc) = roxmltree::Document::parse(&text)
+            {
+                size = doc
+                    .descendants()
+                    .find(|n| n.is_element() && n.tag_name().name() == "getcontentlength")
+                    .and_then(|n| n.text())
+                    .and_then(|t| t.trim().parse::<u64>().ok());
+                modified = doc
+                    .descendants()
+                    .find(|n| n.is_element() && n.tag_name().name() == "getlastmodified")
+                    .and_then(|n| n.text())
+                    .map(str::to_owned);
             }
             out.push(RemoteBackup {
                 name: parsed.name,

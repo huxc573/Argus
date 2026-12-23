@@ -764,11 +764,11 @@ impl Desktop {
         };
         self.change_monitor(MonitorPatch::Taskbar(patch), window, cx);
         if let Some(input) = self.overlay.inputs.get(SIZE_BOX).cloned() {
-            let text = format!("{}", {
+            let text = {
                 let px = 15. * size.factor();
                 let s = format!("{px:.2}");
                 s.trim_end_matches('0').trim_end_matches('.').to_owned()
-            });
+            };
             input.update(cx, |state, cx| state.set_value(text, window, cx));
         }
         cx.notify();

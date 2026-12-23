@@ -292,14 +292,12 @@ pub fn expired_backups(names: &[String], device: &str, keep: u32) -> Vec<String>
 
 /// Remote directory normalized without leading/trailing slashes.
 pub fn normalize_remote_dir(dir: &str) -> String {
-    let joined = dir
-        .trim()
+    dir.trim()
         .replace('\\', "/")
         .split('/')
         .filter(|p| !p.is_empty() && *p != "." && *p != "..")
         .collect::<Vec<_>>()
-        .join("/");
-    joined
+        .join("/")
 }
 
 /// Base URL trimmed to a trailing slash for joining paths.
@@ -368,14 +366,14 @@ fn unprotect_password(protected: &str) -> std::io::Result<String> {
     }
     let mut bytes = hex_decode(protected)
         .ok_or_else(|| std::io::Error::other("protected password is not hex"))?;
-    let mut blob_in = CRYPT_INTEGER_BLOB {
+    let blob_in = CRYPT_INTEGER_BLOB {
         cbData: bytes.len() as u32,
         pbData: bytes.as_mut_ptr(),
     };
     let mut blob_out = CRYPT_INTEGER_BLOB::default();
     unsafe {
         CryptUnprotectData(
-            &mut blob_in,
+            &blob_in,
             None,
             None,
             None,
@@ -418,13 +416,13 @@ fn hex_encode(bytes: &[u8]) -> String {
 }
 
 fn hex_decode(text: &str) -> Option<Vec<u8>> {
-    if text.len() % 2 != 0 {
+    if !text.len().is_multiple_of(2) {
         return None;
     }
     let mut out = Vec::with_capacity(text.len() / 2);
-    for pair in text.as_bytes().chunks_exact(2) {
-        let hi = (pair[0] as char).to_digit(16)?;
-        let lo = (pair[1] as char).to_digit(16)?;
+    for &[hi, lo] in text.as_bytes().as_chunks::<2>().0 {
+        let hi = (hi as char).to_digit(16)?;
+        let lo = (lo as char).to_digit(16)?;
         out.push(((hi << 4) | lo) as u8);
     }
     Some(out)

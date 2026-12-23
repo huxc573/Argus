@@ -98,6 +98,7 @@ pub(in crate::frontend) enum Monitor {
 /// A change to the monitors' settings: one monitor's, or the limits that
 /// colour their readings.
 #[derive(Clone)]
+#[allow(clippy::large_enum_variant)]
 pub(in crate::frontend) enum MonitorPatch {
     Desktop(crate::settings::DesktopMonitorPatch),
     Taskbar(crate::settings::TaskbarMonitorPatch),

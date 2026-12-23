@@ -126,6 +126,7 @@ fn tray_page(
         .then(|| start_page(saved))
 }
 #[derive(Clone)]
+#[allow(clippy::large_enum_variant)]
 pub(in crate::frontend) enum FrontendAction {
     /// Orders the list shown by this column of its table, or turns the order
     /// round when it is ordered by it already.
