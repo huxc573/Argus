@@ -847,12 +847,9 @@ impl Desktop {
         let p = self.nav.palette;
         let navigation_at_top = self.navigation_at_top(window);
         let window_brand: SharedString = argus_app::config::app_title().into();
-        // Development builds carry `dev<commit count>` in their build metadata;
-        // show it beside the brand so a running instance is easy to identify.
-        let dev_build = env!("ARGUS_VERSION")
-            .split_once('+')
-            .and_then(|(_, metadata)| metadata.split('.').next())
-            .filter(|metadata| metadata.starts_with("dev"))
+        // Development builds show their branch and build count beside the brand.
+        let dev_build = Some(env!("ARGUS_DEV_LABEL"))
+            .filter(|label| !label.is_empty())
             .map(str::to_owned);
         let owner = cx.entity().downgrade();
         let height = theme::dimension("toolbarHeight");

@@ -10,6 +10,10 @@ fn main() {
     let version = build_version::detect();
     println!("cargo:rustc-env=ARGUS_VERSION={}", version.full);
     println!("cargo:rustc-env=ARGUS_BUILD_NUMBER={}", version.build);
+    println!(
+        "cargo:rustc-env=ARGUS_DEV_LABEL={}",
+        version.dev_label.as_deref().unwrap_or("")
+    );
     app_resource::configure(&app_resource::Program {
         bin: "argus",
         description: None,
