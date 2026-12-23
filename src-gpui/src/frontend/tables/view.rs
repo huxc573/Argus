@@ -410,6 +410,10 @@ impl Desktop {
                         cx.notify();
                     }
                     TableEvent::SelectRow(index) => {
+                        // gpui-component follows every row selection with
+                        // `RightClickedRow(None)`; mark it so the blank-area
+                        // menu handler does not open on a left click.
+                        this.table_chrome.row_selected = true;
                         // The events come in the order the desktop showed the
                         // rows; one that is not the next shown ends the wait.
                         let echo = this.table_chrome.table.as_ref().is_some_and(|table| {
@@ -478,8 +482,12 @@ impl Desktop {
                     }
                     // The table's own context-menu trigger consumes the press
                     // below and around its rows: open the page's blank-area
-                    // menu here instead.
+                    // menu here instead. A row selection emits the same event
+                    // with `None`; it is not a blank press.
                     TableEvent::RightClickedRow(None) => {
+                        if std::mem::take(&mut this.table_chrome.row_selected) {
+                            return;
+                        }
                         this.blank_context_menu(window.mouse_position(), window, cx);
                     }
                     TableEvent::ClearSelection => {
