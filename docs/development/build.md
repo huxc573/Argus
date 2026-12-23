@@ -32,7 +32,7 @@ CI 的 `check.yml` 运行同一项检查；`pnpm verify` 在这三个包有改�
 
 交叉指定其他架构时，`build.mjs` 输出到 `target/<triple>/release`。`bundle.mjs` 生成对应架构的安装包。
 
-`--dev` 使用 `dev-installer` 配置：继承发布配置的优化与 panic 设置，但关闭 LTO 并把代码生成单元设为 16。编译并发默认限制为 6，可通过 `CARGO_BUILD_JOBS` 覆盖；安装包输出到 `target/dev-installer/bundle/nsis/`。版本号与标题栏仍按开发构建显示，正式 `pnpm bundle` 不受影响。
+`--dev` 使用 `dev-installer` 配置：继承发布配置的优化与 panic 设置，但关闭 LTO 并把代码生成单元设为 16。编译并发默认限制为 6，可通过 `CARGO_BUILD_JOBS` 覆盖；安装包仍输出到 `target/release/bundle/nsis/`。版本号与标题栏仍按开发构建显示，正式 `pnpm bundle` 不受影响。
 
 ## 程序资源与图标
 

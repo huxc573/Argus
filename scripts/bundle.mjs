@@ -119,13 +119,14 @@ export function bundle(argv = process.argv.slice(2)) {
   const profileDir = target.cross
     ? join(root, "target", target.rustTarget, profileName)
     : join(root, "target", profileName);
+  const outputDir = target.cross ? join(root, "target", target.rustTarget, "release") : join(root, "target/release");
   const binary = join(profileDir, "argus.exe");
   const image = readFileSync(binary);
   verifyPeArchitecture(image, target.arch);
   verifyComctl32Imports(image, readFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "comctl32.dll")));
   const build = target.cross ? readCrossVersionInfo(binary, version) : readBuildInfo(binary, version);
-  const output = join(profileDir, `bundle/nsis/${metadata.productName}_${build.build}_${target.arch}-setup.exe`);
-  const directory = join(profileDir, `nsis/${target.arch}`);
+  const output = join(outputDir, `bundle/nsis/${metadata.productName}_${build.build}_${target.arch}-setup.exe`);
+  const directory = join(outputDir, `nsis/${target.arch}`);
   mkdirSync(directory, { recursive: true });
   mkdirSync(dirname(output), { recursive: true });
   for (const name of ["utils.nsh"])
