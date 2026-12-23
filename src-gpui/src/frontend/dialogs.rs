@@ -416,16 +416,8 @@ impl Desktop {
                 String::new(),
                 None,
             ),
-            "webdav" => (
-                label("settings.webdav.dialogTitle"),
-                String::new(),
-                None,
-            ),
-            "webdavRestore" => (
-                label("settings.webdav.restore.title"),
-                String::new(),
-                None,
-            ),
+            "webdav" => (label("settings.webdav.dialogTitle"), String::new(), None),
+            "webdavRestore" => (label("settings.webdav.restore.title"), String::new(), None),
             "onboarding" => (
                 label("settings.about.onboarding.title"),
                 String::new(),

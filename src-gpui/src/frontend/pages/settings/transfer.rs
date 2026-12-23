@@ -100,10 +100,13 @@ impl Desktop {
             .child(div().text_color(p.faint).child(status.clone()))
             .into_any_element();
         let wd_btn = self
-            .btn("open-webdav", wd_open.clone(), Some("UploadIcon"), Tone::Plain)
-            .on_click(cx.listener(|this, _, window, cx| {
-                this.open_webdav_dialog(window, cx)
-            }))
+            .btn(
+                "open-webdav",
+                wd_open.clone(),
+                Some("UploadIcon"),
+                Tone::Plain,
+            )
+            .on_click(cx.listener(|this, _, window, cx| this.open_webdav_dialog(window, cx)))
             .into_any_element();
         let wd_element = self.setting(
             "webdavBackup",

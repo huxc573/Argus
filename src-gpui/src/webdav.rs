@@ -72,7 +72,10 @@ impl RemoteBackup {
 }
 
 fn config_path(host: &Host) -> Option<PathBuf> {
-    host.path().app_config_dir().ok().map(|dir| dir.join("webdav.json"))
+    host.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("webdav.json"))
 }
 
 pub fn load_config(host: &Host) -> WebDavConfig {
@@ -82,7 +85,8 @@ pub fn load_config(host: &Host) -> WebDavConfig {
 }
 
 pub fn save_config(host: &Host, config: &mut WebDavConfig) -> Result<(), String> {
-    let path = config_path(host).ok_or_else(|| argus_core::tr!("settings.webdav.error.configDir"))?;
+    let path =
+        config_path(host).ok_or_else(|| argus_core::tr!("settings.webdav.error.configDir"))?;
     config
         .save(&path)
         .map_err(|error| argus_core::tr!("settings.webdav.error.saveConfig", error = error))
@@ -95,10 +99,7 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|error| argus_core::tr!("settings.webdav.error.client", error = error))
 }
 
-fn auth(
-    request: reqwest::RequestBuilder,
-    config: &WebDavConfig,
-) -> reqwest::RequestBuilder {
+fn auth(request: reqwest::RequestBuilder, config: &WebDavConfig) -> reqwest::RequestBuilder {
     if config.username.trim().is_empty() && config.password.is_empty() {
         request
     } else {
@@ -159,7 +160,11 @@ async fn ensure_directory(client: &reqwest::Client, config: &WebDavConfig) -> Re
         prefix.push_str(part);
         let url = dav_url(config, &prefix)?;
         let response = auth(
-            client.request(reqwest::Method::from_bytes(b"PROPFIND").unwrap(), url.clone())
+            client
+                .request(
+                    reqwest::Method::from_bytes(b"PROPFIND").unwrap(),
+                    url.clone(),
+                )
                 .header("Depth", "0")
                 .body(propfind_body()),
             config,
@@ -275,7 +280,10 @@ pub fn backup_now(
     });
     match result {
         Ok(()) => {
-            let message = argus_core::tr!("settings.webdav.backupSuccess", size = theme_size(bytes.len() as f64));
+            let message = argus_core::tr!(
+                "settings.webdav.backupSuccess",
+                size = theme_size(bytes.len() as f64)
+            );
             config.last_backup_at = format!(
                 "{:04}-{:02}-{:02} {:02}:{:02}",
                 now.year(),
@@ -412,11 +420,14 @@ fn collect_files(
         if !path.is_file() {
             continue;
         }
-        let meta = entry.metadata().map_err(|e| argus_core::tr!("settings.webdav.error.readHistory", error = e))?;
+        let meta = entry
+            .metadata()
+            .map_err(|e| argus_core::tr!("settings.webdav.error.readHistory", error = e))?;
         if meta.len() as usize > limit {
             return Err(argus_core::tr!("settings.webdav.error.historyTooLarge"));
         }
-        let bytes = std::fs::read(&path).map_err(|e| argus_core::tr!("settings.webdav.error.readHistory", error = e))?;
+        let bytes = std::fs::read(&path)
+            .map_err(|e| argus_core::tr!("settings.webdav.error.readHistory", error = e))?;
         total += bytes.len();
         if total > 48 * 1024 * 1024 {
             return Err(argus_core::tr!("settings.webdav.error.historyTooLarge"));
@@ -532,12 +543,7 @@ async fn list_remote_raw(
             .find(|n| n.is_element() && n.tag_name().name() == "href")
             .and_then(|n| n.text())
             .unwrap_or("");
-        let name = percent_decode(
-            href.trim_end_matches('/')
-                .rsplit('/')
-                .next()
-                .unwrap_or(""),
-        );
+        let name = percent_decode(href.trim_end_matches('/').rsplit('/').next().unwrap_or(""));
         if argus_app::webdav::parse_backup_file_name(&name).is_some() && !names.contains(&name) {
             names.push(name);
         }
@@ -594,12 +600,16 @@ pub fn list_remote(config: &WebDavConfig) -> Result<Vec<RemoteBackup>, String> {
                         if let Ok(doc) = roxmltree::Document::parse(&text) {
                             size = doc
                                 .descendants()
-                                .find(|n| n.is_element() && n.tag_name().name() == "getcontentlength")
+                                .find(|n| {
+                                    n.is_element() && n.tag_name().name() == "getcontentlength"
+                                })
                                 .and_then(|n| n.text())
                                 .and_then(|t| t.trim().parse::<u64>().ok());
                             modified = doc
                                 .descendants()
-                                .find(|n| n.is_element() && n.tag_name().name() == "getlastmodified")
+                                .find(|n| {
+                                    n.is_element() && n.tag_name().name() == "getlastmodified"
+                                })
                                 .and_then(|n| n.text())
                                 .map(str::to_owned);
                         }
@@ -615,7 +625,11 @@ pub fn list_remote(config: &WebDavConfig) -> Result<Vec<RemoteBackup>, String> {
                 sort_key: parsed.sort_key,
             });
         }
-        out.sort_by(|a, b| b.sort_key.cmp(&a.sort_key).then_with(|| b.name.cmp(&a.name)));
+        out.sort_by(|a, b| {
+            b.sort_key
+                .cmp(&a.sort_key)
+                .then_with(|| b.name.cmp(&a.name))
+        });
         Ok::<Vec<RemoteBackup>, String>(out)
     })?;
     Ok(names)
@@ -685,7 +699,8 @@ fn write_restored_files(dir: &Path, files: &[BackupFile], history: bool) -> Resu
     if files.is_empty() {
         return Ok(());
     }
-    std::fs::create_dir_all(dir).map_err(|e| argus_core::tr!("settings.webdav.error.historyDir", error = e))?;
+    std::fs::create_dir_all(dir)
+        .map_err(|e| argus_core::tr!("settings.webdav.error.historyDir", error = e))?;
     for file in files {
         if !safe_rel_name(&file.name, history) {
             return Err(argus_core::tr!("settings.webdav.error.invalidHistoryName"));
@@ -695,7 +710,8 @@ fn write_restored_files(dir: &Path, files: &[BackupFile], history: bool) -> Resu
             .ok_or_else(|| argus_core::tr!("settings.webdav.error.corruptHistory"))?;
         let target = dir.join(&file.name);
         let temp = target.with_extension(format!("{}.restore-tmp", std::process::id()));
-        std::fs::write(&temp, bytes).map_err(|e| argus_core::tr!("settings.webdav.error.writeHistory", error = e))?;
+        std::fs::write(&temp, bytes)
+            .map_err(|e| argus_core::tr!("settings.webdav.error.writeHistory", error = e))?;
         std::fs::rename(&temp, &target).map_err(|e| {
             let _ = std::fs::remove_file(&temp);
             argus_core::tr!("settings.webdav.error.writeHistory", error = e)
@@ -720,7 +736,8 @@ pub fn restore_history(
     if categories.contains(&BackupCategory::HistoryTraffic)
         && let Some(traffic) = &imported.traffic
     {
-        std::fs::create_dir_all(&dir).map_err(|e| argus_core::tr!("settings.webdav.error.historyDir", error = e))?;
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| argus_core::tr!("settings.webdav.error.historyDir", error = e))?;
         let bytes = serde_json::to_vec_pretty(traffic)
             .map_err(|e| argus_core::tr!("settings.webdav.error.saveTraffic", error = e))?;
         let _ = std::fs::write(dir.join("traffic.json"), bytes);

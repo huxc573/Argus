@@ -3,7 +3,9 @@ use super::super::*;
 use super::Modal;
 use crate::app_command::{AppCommand, RequestMeta};
 use crate::frontend::widgets::{ButtonExt, ToastKind, Tone};
-use argus_app::settings::transfer::{BackupCategory, ImportedConfig, merge_preferences_selected, merge_settings_selected};
+use argus_app::settings::transfer::{
+    BackupCategory, ImportedConfig, merge_preferences_selected, merge_settings_selected,
+};
 use argus_app::webdav::WebDavConfig;
 use gpui_kit::component::dialog::Dialog;
 
@@ -57,11 +59,13 @@ impl Desktop {
         self.form("webdavRemoteDir", &config.remote_dir, window, cx);
         self.form("webdavDevice", &config.device_name, window, cx);
         self.form("webdavKeep", &config.keep_count.to_string(), window, cx);
-        args["categories"] = json!(config
-            .selected_categories()
-            .iter()
-            .map(|c| c.key())
-            .collect::<Vec<_>>());
+        args["categories"] = json!(
+            config
+                .selected_categories()
+                .iter()
+                .map(|c| c.key())
+                .collect::<Vec<_>>()
+        );
         self.webdav_message = None;
     }
 
@@ -71,10 +75,12 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        args["categories"] = json!(BackupCategory::default_backup_categories()
-            .iter()
-            .map(|c| c.key())
-            .collect::<Vec<_>>());
+        args["categories"] = json!(
+            BackupCategory::default_backup_categories()
+                .iter()
+                .map(|c| c.key())
+                .collect::<Vec<_>>()
+        );
         self.webdav_remote.clear();
         self.webdav_selected = None;
         self.webdav_message = None;
@@ -169,7 +175,10 @@ impl Desktop {
                 this.webdav_busy = false;
                 match result {
                     Ok(()) => this.webdav_set_message(true, label("settings.webdav.connected")),
-                    Err(error) => this.webdav_set_message(false, tr!("settings.webdav.testFailed", error = error)),
+                    Err(error) => this.webdav_set_message(
+                        false,
+                        tr!("settings.webdav.testFailed", error = error),
+                    ),
                 }
                 window.refresh();
                 cx.notify();
@@ -269,7 +278,9 @@ impl Desktop {
                         this.webdav_remote = list;
                         this.webdav_message = None;
                     }
-                    Err(error) => this.webdav_message = Some(tr!("settings.webdav.listFailed", error = error)),
+                    Err(error) => {
+                        this.webdav_message = Some(tr!("settings.webdav.listFailed", error = error))
+                    }
                 }
                 window.refresh();
                 cx.notify();
@@ -320,7 +331,10 @@ impl Desktop {
                         this.webdav_confirm_restore(imported, categories, window, cx);
                     }
                     Err(error) => {
-                        this.webdav_set_message(false, tr!("settings.webdav.restoreFailed", error = error));
+                        this.webdav_set_message(
+                            false,
+                            tr!("settings.webdav.restoreFailed", error = error),
+                        );
                     }
                 }
                 window.refresh();
@@ -339,10 +353,7 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let names: Vec<String> = categories
-            .iter()
-            .map(|c| category_label(*c))
-            .collect();
+        let names: Vec<String> = categories.iter().map(|c| category_label(*c)).collect();
         let summary = names.join(&label("settings.webdav.listSeparator"));
         let body = tr!("settings.webdav.restore.confirmBody", summary = summary);
         let imported_for_apply = imported.clone();
@@ -416,75 +427,108 @@ impl Desktop {
             .unwrap_or_else(|| label("settings.webdav.neverBackedUp"));
         let selected = modal_args_categories(&modal.args);
 
-        let mut body = div()
-            .pt(px(20.))
-            .px(px(24.))
-            .pb(px(16.))
-            .flex()
-            .flex_col()
-            .gap(px(12.))
-            .child(self.dialog_title(title))
-            .child(
-                div()
-                    .text_size(theme::font(12.5))
-                    .text_color(p.muted)
-                    .child(status),
-            )
-            .child(self.webdav_action_row(id, window, cx))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .p(px(12.))
-                    .border_1()
-                    .border_color(p.stroke)
-                    .rounded(px(6.))
-                    .bg(p.layer)
-                    .child(
-                        div()
-                            .text_size(theme::font(13.))
-                            .font_weight(theme::LABEL_WEIGHT)
-                            .child(label("settings.webdav.settingsTitle")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(px(12.))
-                            .child(self.webdav_field_cell("settings.webdav.url", "webdavUrl", "https://dav.example.com/dav/", window, cx)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(px(12.))
-                            .child(self.webdav_field_cell("settings.webdav.username", "webdavUser", label("settings.webdav.usernamePlaceholder").as_str(), window, cx))
-                            .child(self.webdav_field_cell("settings.webdav.password", "webdavPassword", label("settings.webdav.passwordPlaceholder").as_str(), window, cx)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(px(12.))
-                            .child(self.webdav_field_cell("settings.webdav.remoteDir", "webdavRemoteDir", "Argus", window, cx))
-                            .child(self.webdav_field_cell("settings.webdav.device", "webdavDevice", label("settings.webdav.devicePlaceholder").as_str(), window, cx)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(px(12.))
-                            .child(div().flex_1().min_w_0().child(self.webdav_field_cell("settings.webdav.keep", "webdavKeep", "0", window, cx)))
-                            .child(div().flex_1()),
-                    ),
-            )
-            .child(
-                div()
-                    .text_size(theme::font(13.))
-                    .font_weight(theme::LABEL_WEIGHT)
-                    .child(label("settings.webdav.contentTitle")),
-            );
+        let mut body =
+            div()
+                .pt(px(20.))
+                .px(px(24.))
+                .pb(px(16.))
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .child(self.dialog_title(title))
+                .child(
+                    div()
+                        .text_size(theme::font(12.5))
+                        .text_color(p.muted)
+                        .child(status),
+                )
+                .child(self.webdav_action_row(id, window, cx))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(8.))
+                        .p(px(12.))
+                        .border_1()
+                        .border_color(p.stroke)
+                        .rounded(px(6.))
+                        .bg(p.layer)
+                        .child(
+                            div()
+                                .text_size(theme::font(13.))
+                                .font_weight(theme::LABEL_WEIGHT)
+                                .child(label("settings.webdav.settingsTitle")),
+                        )
+                        .child(div().flex().items_start().gap(px(12.)).child(
+                            self.webdav_field_cell(
+                                "settings.webdav.url",
+                                "webdavUrl",
+                                "https://dav.example.com/dav/",
+                                window,
+                                cx,
+                            ),
+                        ))
+                        .child(
+                            div()
+                                .flex()
+                                .items_start()
+                                .gap(px(12.))
+                                .child(self.webdav_field_cell(
+                                    "settings.webdav.username",
+                                    "webdavUser",
+                                    label("settings.webdav.usernamePlaceholder").as_str(),
+                                    window,
+                                    cx,
+                                ))
+                                .child(self.webdav_field_cell(
+                                    "settings.webdav.password",
+                                    "webdavPassword",
+                                    label("settings.webdav.passwordPlaceholder").as_str(),
+                                    window,
+                                    cx,
+                                )),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_start()
+                                .gap(px(12.))
+                                .child(self.webdav_field_cell(
+                                    "settings.webdav.remoteDir",
+                                    "webdavRemoteDir",
+                                    "Argus",
+                                    window,
+                                    cx,
+                                ))
+                                .child(self.webdav_field_cell(
+                                    "settings.webdav.device",
+                                    "webdavDevice",
+                                    label("settings.webdav.devicePlaceholder").as_str(),
+                                    window,
+                                    cx,
+                                )),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_start()
+                                .gap(px(12.))
+                                .child(div().flex_1().min_w_0().child(self.webdav_field_cell(
+                                    "settings.webdav.keep",
+                                    "webdavKeep",
+                                    "0",
+                                    window,
+                                    cx,
+                                )))
+                                .child(div().flex_1()),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(theme::font(13.))
+                        .font_weight(theme::LABEL_WEIGHT)
+                        .child(label("settings.webdav.contentTitle")),
+                );
 
         for chunk in BackupCategory::ALL.chunks(2) {
             let mut row = div().flex().items_start().gap(px(12.));
@@ -502,34 +546,32 @@ impl Desktop {
             body = body.child(row);
         }
 
-        dialog
-            .child(self.dialog_body(id).child(body))
-            .footer(
-                self.measure(id, 1).child(
-                    self.dialog_footer()
-                        .justify_between()
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .pr(px(16.))
-                                .text_size(theme::font(11.5))
-                                .text_color(p.faint)
-                                .child(label("settings.webdav.footerHint")),
+        dialog.child(self.dialog_body(id).child(body)).footer(
+            self.measure(id, 1).child(
+                self.dialog_footer()
+                    .justify_between()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .pr(px(16.))
+                            .text_size(theme::font(11.5))
+                            .text_color(p.faint)
+                            .child(label("settings.webdav.footerHint")),
+                    )
+                    .child(
+                        self.btn(
+                            format!("modal-{id}-close"),
+                            label("common.close"),
+                            None,
+                            Tone::Plain,
                         )
-                        .child(
-                            self.btn(
-                                format!("modal-{id}-close"),
-                                label("common.close"),
-                                None,
-                                Tone::Plain,
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.close_overlay(window, cx)
-                            })),
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
                         ),
-                ),
-            )
+                    ),
+            ),
+        )
     }
 
     fn webdav_field_cell(
@@ -553,18 +595,16 @@ impl Desktop {
                     .text_color(p.muted)
                     .child(label(label_key)),
             )
-            .child(
-                div().when_some(self.overlay.forms.get(key), |d, input| {
-                    d.child(self.text_field(
-                        input,
-                        widgets::input(input),
-                        placeholder.to_owned().into(),
-                        true,
-                        window,
-                        cx,
-                    ))
-                }),
-            )
+            .child(div().when_some(self.overlay.forms.get(key), |d, input| {
+                d.child(self.text_field(
+                    input,
+                    widgets::input(input),
+                    placeholder.to_owned().into(),
+                    true,
+                    window,
+                    cx,
+                ))
+            }))
             .into_any_element()
     }
 
@@ -635,9 +675,9 @@ impl Desktop {
                     Tone::Accent,
                 )
                 .inert(self.webdav_busy)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.webdav_backup_clicked(window, cx)
-                })),
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.webdav_backup_clicked(window, cx)),
+                ),
             )
             .child(
                 self.btn(
@@ -647,9 +687,9 @@ impl Desktop {
                     Tone::Plain,
                 )
                 .inert(self.webdav_busy)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.webdav_open_restore_clicked(window, cx)
-                })),
+                .on_click(
+                    cx.listener(|this, _, window, cx| this.webdav_open_restore_clicked(window, cx)),
+                ),
             )
             .child(
                 self.btn(
@@ -659,9 +699,7 @@ impl Desktop {
                     Tone::Plain,
                 )
                 .inert(self.webdav_busy)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.webdav_test_clicked(window, cx)
-                })),
+                .on_click(cx.listener(|this, _, window, cx| this.webdav_test_clicked(window, cx))),
             )
             .child(
                 self.btn(
@@ -671,9 +709,7 @@ impl Desktop {
                     Tone::Plain,
                 )
                 .inert(self.webdav_busy)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.webdav_save_clicked(window, cx)
-                })),
+                .on_click(cx.listener(|this, _, window, cx| this.webdav_save_clicked(window, cx))),
             )
             .when(self.webdav_busy, |d| {
                 d.child(
@@ -688,12 +724,12 @@ impl Desktop {
     }
 
     fn webdav_toggle_category(&mut self, cat: BackupCategory) {
-        let Some(modal) = self
-            .overlay
-            .modal
-            .as_mut()
-            .filter(|modal| matches!(modal.kind, dialogs::ModalKind::WebDav | dialogs::ModalKind::WebDavRestore))
-        else {
+        let Some(modal) = self.overlay.modal.as_mut().filter(|modal| {
+            matches!(
+                modal.kind,
+                dialogs::ModalKind::WebDav | dialogs::ModalKind::WebDavRestore
+            )
+        }) else {
             return;
         };
         let mut cats = modal_args_categories(&modal.args);
@@ -735,9 +771,7 @@ impl Desktop {
                     let target = name.clone();
                     let result = cx
                         .background_executor()
-                        .spawn(async move {
-                            crate::webdav::delete_remote(&config, &target)
-                        })
+                        .spawn(async move { crate::webdav::delete_remote(&config, &target) })
                         .await;
                     let _ = this.update_in(cx, |this, window, cx| {
                         this.webdav_busy = false;
@@ -818,23 +852,20 @@ impl Desktop {
                             Tone::Plain,
                         )
                         .inert(self.webdav_busy)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.webdav_load_remote(window, cx)
-                        })),
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.webdav_load_remote(window, cx)),
+                        ),
                     ),
             );
 
         if self.webdav_remote.is_empty() {
-            body = body.child(
-                div()
-                    .text_size(theme::font(12.))
-                    .text_color(p.faint)
-                    .child(if self.webdav_busy {
-                        label("settings.webdav.restore.loading")
-                    } else {
-                        label("settings.webdav.restore.empty")
-                    }),
-            );
+            body = body.child(div().text_size(theme::font(12.)).text_color(p.faint).child(
+                if self.webdav_busy {
+                    label("settings.webdav.restore.loading")
+                } else {
+                    label("settings.webdav.restore.empty")
+                },
+            ));
         } else {
             for backup in self.webdav_remote.clone() {
                 let active = self.webdav_selected.as_deref() == Some(backup.name.as_str());
@@ -913,14 +944,16 @@ impl Desktop {
                                 )
                             })
                             .inert(self.webdav_busy)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.webdav_delete_clicked(
-                                    delete_name.clone(),
-                                    delete_title.clone(),
-                                    window,
-                                    cx,
-                                )
-                            })),
+                            .on_click(cx.listener(
+                                move |this, _, window, cx| {
+                                    this.webdav_delete_clicked(
+                                        delete_name.clone(),
+                                        delete_title.clone(),
+                                        window,
+                                        cx,
+                                    )
+                                },
+                            )),
                         ),
                 );
             }
@@ -949,36 +982,34 @@ impl Desktop {
             body = body.child(row);
         }
 
-        dialog
-            .child(self.dialog_body(id).child(body))
-            .footer(
-                self.measure(id, 1).child(
-                    self.dialog_footer()
-                        .child(
-                            self.btn(
-                                format!("modal-{id}-back"),
-                                label("common.cancel"),
-                                None,
-                                Tone::Plain,
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.close_overlay(window, cx)
-                            })),
+        dialog.child(self.dialog_body(id).child(body)).footer(
+            self.measure(id, 1).child(
+                self.dialog_footer()
+                    .child(
+                        self.btn(
+                            format!("modal-{id}-back"),
+                            label("common.cancel"),
+                            None,
+                            Tone::Plain,
                         )
-                        .child(
-                            self.btn(
-                                format!("modal-{id}-restore-now"),
-                                label("settings.webdav.restore.action"),
-                                None,
-                                Tone::Accent,
-                            )
-                            .inert(self.webdav_busy)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.webdav_restore_clicked(window, cx)
-                            })),
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.close_overlay(window, cx)),
                         ),
-                ),
-            )
+                    )
+                    .child(
+                        self.btn(
+                            format!("modal-{id}-restore-now"),
+                            label("settings.webdav.restore.action"),
+                            None,
+                            Tone::Accent,
+                        )
+                        .inert(self.webdav_busy)
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.webdav_restore_clicked(window, cx)
+                        })),
+                    ),
+            ),
+        )
     }
 }
 

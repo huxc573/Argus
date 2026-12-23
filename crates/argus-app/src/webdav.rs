@@ -76,8 +76,8 @@ impl WebDavConfig {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let bytes = serde_json::to_vec_pretty(self)
-            .map_err(|e| std::io::Error::other(e.to_string()))?;
+        let bytes =
+            serde_json::to_vec_pretty(self).map_err(|e| std::io::Error::other(e.to_string()))?;
         let temp = path.with_extension(format!("{}.tmp", std::process::id()));
         std::fs::write(&temp, bytes)?;
         let result = std::fs::rename(&temp, path);
@@ -143,7 +143,8 @@ impl WebDavConfig {
                 Ok(())
             };
         }
-        let parsed = url::Url::parse(url).map_err(|_| argus_core::tr!("app.webdav.error.urlInvalid"))?;
+        let parsed =
+            url::Url::parse(url).map_err(|_| argus_core::tr!("app.webdav.error.urlInvalid"))?;
         if !matches!(parsed.scheme(), "http" | "https") {
             return Err(argus_core::tr!("app.webdav.error.urlInvalid"));
         }
@@ -169,7 +170,9 @@ pub fn sanitize_device_name(name: &str) -> String {
     let cleaned: String = name
         .trim()
         .chars()
-        .filter(|c| !matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') && !c.is_control())
+        .filter(|c| {
+            !matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') && !c.is_control()
+        })
         .map(|c| if c.is_whitespace() { '-' } else { c })
         .collect();
     let cleaned = cleaned.trim_matches(['-', '.']).trim_matches('-');
@@ -265,11 +268,7 @@ pub fn parse_backup_file_name(name: &str) -> Option<BackupName> {
 
 /// Keeps the newest `keep` backups of `device` (empty is its own group) and
 /// returns the older names to delete. `keep == 0` means unlimited.
-pub fn expired_backups(
-    names: &[String],
-    device: &str,
-    keep: u32,
-) -> Vec<String> {
+pub fn expired_backups(names: &[String], device: &str, keep: u32) -> Vec<String> {
     if keep == 0 {
         return Vec::new();
     }
@@ -279,7 +278,11 @@ pub fn expired_backups(
         .filter_map(|name| parse_backup_file_name(name))
         .filter(|b| b.device == device)
         .collect();
-    entries.sort_by(|a, b| b.sort_key.cmp(&a.sort_key).then_with(|| b.name.cmp(&a.name)));
+    entries.sort_by(|a, b| {
+        b.sort_key
+            .cmp(&a.sort_key)
+            .then_with(|| b.name.cmp(&a.name))
+    });
     entries
         .into_iter()
         .skip(keep as usize)
@@ -345,10 +348,13 @@ fn protect_password(password: &str) -> std::io::Result<String> {
         )
     }
     .map_err(|e| std::io::Error::other(e.to_string()))?;
-    let out = unsafe {
-        std::slice::from_raw_parts(blob_out.pbData, blob_out.cbData as usize).to_vec()
+    let out =
+        unsafe { std::slice::from_raw_parts(blob_out.pbData, blob_out.cbData as usize).to_vec() };
+    unsafe {
+        windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(
+            blob_out.pbData.cast(),
+        )))
     };
-    unsafe { windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(blob_out.pbData.cast()))) };
     Ok(hex_encode(&out))
 }
 
@@ -379,10 +385,13 @@ fn unprotect_password(protected: &str) -> std::io::Result<String> {
         )
     }
     .map_err(|e| std::io::Error::other(e.to_string()))?;
-    let out = unsafe {
-        std::slice::from_raw_parts(blob_out.pbData, blob_out.cbData as usize).to_vec()
+    let out =
+        unsafe { std::slice::from_raw_parts(blob_out.pbData, blob_out.cbData as usize).to_vec() };
+    unsafe {
+        windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(
+            blob_out.pbData.cast(),
+        )))
     };
-    unsafe { windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(blob_out.pbData.cast()))) };
     String::from_utf8(out).map_err(|e| std::io::Error::other(e.to_string()))
 }
 

@@ -102,7 +102,9 @@ impl BackupFile {
     }
 
     pub fn bytes(&self) -> Option<Vec<u8>> {
-        base64::engine::general_purpose::STANDARD.decode(&self.data).ok()
+        base64::engine::general_purpose::STANDARD
+            .decode(&self.data)
+            .ok()
     }
 }
 
@@ -430,7 +432,8 @@ pub fn export_package(
     };
     let mut clean_prefs = clean_prefs;
     keep_local_preferences(&mut clean_prefs, &Preferences::new());
-    let device_name = (!options.device_name.trim().is_empty()).then_some(options.device_name.trim());
+    let device_name =
+        (!options.device_name.trim().is_empty()).then_some(options.device_name.trim());
     let payload = ExportedFile {
         argus_config: FORMAT_VERSION,
         app_version: options.app_version,
@@ -521,7 +524,8 @@ fn parse_with_limit(bytes: &[u8], max: u64) -> Result<ImportedConfig, TransferEr
         && let Some(rules) = root.get("rules")
         && !rules.is_null()
     {
-        settings.rules = serde_json::from_value(rules.clone()).map_err(|_| TransferError::Corrupt)?;
+        settings.rules =
+            serde_json::from_value(rules.clone()).map_err(|_| TransferError::Corrupt)?;
     }
     settings.migrate();
 
