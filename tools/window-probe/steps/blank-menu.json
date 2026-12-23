@@ -1,0 +1,74 @@
+{
+  "about": "检查主界面空白处的右键菜单：在服务页的空白处右击打开菜单，核对各项顺序、当前页与置顶状态，展开“切换页面”子菜单并核对当前页打勾与 Ctrl+1–9 提示；从菜单暂停与切换置顶后重新打开菜单与布局，核对状态随菜单和标题栏同步；选择“临时打开系统任务管理器”时以 skippedRequest 核对发出的命令；表格行的右键菜单与表头保持原有行为；标题栏、标签栏空白处右击与左上角图标左击也打开同一菜单，状态栏与侧边导航栏空白处同样打开。",
+  "window": [1240, 860],
+  "steps": [
+    { "note": "Services page: a right press below the rows opens the blank-area menu." },
+    { "control": { "page": "services", "pointerOutside": true } },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } }, "inspect": "menu", "label": "blank-menu",
+      "expect": {
+        "state.open": true,
+        "state.keyboard": true,
+        "state.items": ["运行新任务…", "查找占用文件的进程…", "", "临时打开系统任务管理器", "", "暂停刷新", "刷新频率", "置顶显示", "", "切换页面", "导出当前页为 CSV…", "快捷键说明"],
+        "state.checked": [false, false, false, false, false, false, false, false, false, false, false, false],
+        "state.disabled": [false, false, false, false, false, false, false, false, false, false, false, false]
+      },
+      "capture": "blank-menu" },
+
+    { "note": "The page submenu lists all pages with their shortcuts and checks the current one." },
+    { "control": { "keys": ["down", "down", "down", "down", "down", "down", "right"] }, "inspect": "menu", "label": "pages-submenu",
+      "expect": {
+        "state.focus.in": "submenu",
+        "state.focus.item.label": "进程",
+        "state.submenuItems.0.label": "进程",
+        "state.submenuItems.2.label": "服务",
+        "state.submenuItems.2.checked": true,
+        "state.submenuItems.8.label": "关于"
+      } },
+    { "control": { "keys": ["down", "down"] }, "inspect": "menu", "label": "pages-current",
+      "expect": { "state.focus.item.label": "服务", "state.focus.item.checked": true } },
+    { "control": { "keys": ["escape", "escape"] }, "inspect": "menu", "label": "closed", "expect": { "state.open": false } },
+
+    { "note": "Pause from the menu: the reopened menu offers to resume, and resuming restores it." },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } } },
+    { "control": { "keys": ["down", "down", "down", "enter"] }, "inspect": "menu", "label": "paused-closed",
+      "expect": { "state.open": false } },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } }, "inspect": "menu", "label": "resume-menu",
+      "expect": { "state.items.5": "继续刷新" } },
+    { "control": { "keys": ["down", "down", "down", "enter"] } },
+
+    { "note": "Keep on top from the menu; the caption button and the menu both show it, then turn it off again." },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } } },
+    { "control": { "keys": ["down", "down", "down", "down", "down", "enter"] }, "inspect": "layout", "label": "on-top", "expect": { "caption.keepOnTop": true } },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } }, "inspect": "menu", "label": "on-top-menu",
+      "expect": { "state.checked.7": true } },
+    { "control": { "keys": ["down", "down", "down", "down", "down", "enter"] }, "inspect": "layout", "label": "not-on-top", "expect": { "caption.keepOnTop": false } },
+
+    { "note": "The temporary system Task Manager item sends the existing command." },
+    { "control": { "pointer": { "at": [500, 700], "event": "context" } } },
+    { "control": { "keys": ["down", "down", "enter"] }, "inspect": "layout", "label": "task-manager",
+      "expect": { "skippedRequest.command": "open_native_task_manager" } },
+
+    { "note": "A right press on a table row still opens that row's menu." },
+    { "control": { "pointer": { "at": "row:0", "event": "context" } }, "inspect": "menu", "label": "row-menu",
+      "expect": { "state.open": true }, "expectNot": { "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+
+    { "note": "The status bar's blank space, the title bar, the tab bar, the logo and the side navigation's blank space open the same menu." },
+    { "control": { "pointer": { "at": [900, 24], "event": "context" } }, "inspect": "menu", "label": "title-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "pointer": { "at": [700, 60], "event": "context" } }, "inspect": "menu", "label": "tab-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "clickAnchor": "title-logo" }, "inspect": "menu", "label": "logo-menu",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "pointer": { "at": [600, 840], "event": "context" } }, "inspect": "menu", "label": "status-blank",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } },
+    { "control": { "navPosition": "side" }, "wait": 600 },
+    { "control": { "pointer": { "at": [24, 650], "event": "context" } }, "inspect": "menu", "label": "nav-blank",
+      "expect": { "state.open": true, "state.items.0": "运行新任务…" } },
+    { "control": { "keys": ["escape"] } }
+  ]
+}

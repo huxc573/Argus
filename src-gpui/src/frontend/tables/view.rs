@@ -476,6 +476,12 @@ impl Desktop {
                     TableEvent::RightClickedRow(Some(index)) => {
                         this.open_row_menu(*index, window, cx);
                     }
+                    // The table's own context-menu trigger consumes the press
+                    // below and around its rows: open the page's blank-area
+                    // menu here instead.
+                    TableEvent::RightClickedRow(None) => {
+                        this.blank_context_menu(window.mouse_position(), window, cx);
+                    }
                     TableEvent::ClearSelection => {
                         // A selection the current filter or folding hides stays
                         // selected; only clearing a visible row deselects it.

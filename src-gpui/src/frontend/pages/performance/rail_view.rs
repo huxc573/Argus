@@ -1162,7 +1162,10 @@ impl Desktop {
             // The list's own menu, where no row takes the press.
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, _, window, cx| this.device_menu(None, window, cx)),
+                cx.listener(|this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.device_menu(None, window, cx);
+                }),
             )
             // A dragged row follows the pointer and the others make room.
             .on_drag_move(cx.listener({

@@ -645,6 +645,7 @@ impl Desktop {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, _, window, cx| {
+                    cx.stop_propagation();
                     this.history_command(Command::Latest, window, cx);
                 }),
             )

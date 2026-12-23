@@ -3,6 +3,7 @@ mod answers;
 mod appearance;
 mod assets;
 mod backend;
+mod blank_menu;
 mod bounce;
 mod caption;
 mod charts;

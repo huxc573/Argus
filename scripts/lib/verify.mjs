@@ -86,6 +86,7 @@ export const STEP_RULES = [
   // The way from an error to the guide's section on resolving it.
   [/^src-gpui\/src\/(help\.rs|frontend\/pages\/settings\/(cards|privilege|results)\.rs|frontend\/welcome\/onboarding\.rs)$/, ["error-help"]],
   [/^src-gpui\/src\/frontend\/caption\.rs$/, ["caption-buttons"]],
+  [/^src-gpui\/src\/frontend\/blank_menu\.rs$/, ["blank-menu"]],
   [/^src-gpui\/src\/frontend\/dialogs\/file_lock\.rs$/, ["file-lock-layout"]],
   [/^src-gpui\/src\/frontend\/dialogs\/run_task\.rs$|^crates\/argus-app\/src\/tasks[/.]/, ["run-task"]],
   [/^src-gpui\/src\/frontend\/dialogs\/process_actions\.rs$/, ["process-suspend", "criticality-unknown", "process-dump"]],
