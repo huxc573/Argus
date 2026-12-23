@@ -15,6 +15,12 @@
       "invalidData": "資料無效。",
       "unexpectedEof": "資料不完整。",
       "timedOut": "操作逾時。"
+    },
+    "webdav": {
+      "error": {
+        "urlRequired": "Enter a WebDAV address first",
+        "urlInvalid": "The address must start with http:// or https://"
+      }
     }
   },
   "installer": {

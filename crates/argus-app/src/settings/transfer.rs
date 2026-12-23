@@ -10,7 +10,8 @@
 use std::io::{Read, Write};
 use std::path::Path;
 
-use serde::Serialize;
+use base64::Engine as _;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -20,10 +21,90 @@ use super::store::saved_value;
 use crate::preferences::{FilePreferenceStore, Preferences};
 
 /// Current `argusConfig` format version written on export and accepted on import.
-pub const FORMAT_VERSION: u64 = 1;
+pub const FORMAT_VERSION: u64 = 2;
 
 /// Maximum accepted configuration file size on import (4 MiB).
 pub const MAX_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Maximum accepted cloud backup size (64 MiB), including optional history files.
+pub const MAX_PACKAGE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Backup content categories shared by local import/export and WebDAV backups.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BackupCategory {
+    Settings,
+    Rules,
+    Preferences,
+    WebDav,
+    HistoryTraffic,
+    HistoryData,
+    Watch,
+}
+
+impl BackupCategory {
+    pub const ALL: [Self; 7] = [
+        Self::Settings,
+        Self::Rules,
+        Self::Preferences,
+        Self::WebDav,
+        Self::HistoryTraffic,
+        Self::HistoryData,
+        Self::Watch,
+    ];
+
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Settings => "settings",
+            Self::Rules => "rules",
+            Self::Preferences => "preferences",
+            Self::WebDav => "webDav",
+            Self::HistoryTraffic => "historyTraffic",
+            Self::HistoryData => "historyData",
+            Self::Watch => "watch",
+        }
+    }
+
+    pub fn parse(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.key() == key)
+    }
+
+    /// Default backup content: settings, rules, preferences and traffic statistics.
+    pub fn default_backup_categories() -> Vec<Self> {
+        vec![
+            Self::Settings,
+            Self::Rules,
+            Self::Preferences,
+            Self::HistoryTraffic,
+        ]
+    }
+
+    /// Categories included in a local configuration file export.
+    pub fn local_export_categories() -> Vec<Self> {
+        vec![Self::Settings, Self::Rules, Self::Preferences]
+    }
+}
+
+/// One raw history-related file carried inside a backup package.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct BackupFile {
+    pub name: String,
+    /// Base64-encoded file contents.
+    pub data: String,
+}
+
+impl BackupFile {
+    pub fn from_bytes(name: impl Into<String>, bytes: &[u8]) -> Self {
+        Self {
+            name: name.into(),
+            data: base64::engine::general_purpose::STANDARD.encode(bytes),
+        }
+    }
+
+    pub fn bytes(&self) -> Option<Vec<u8>> {
+        base64::engine::general_purpose::STANDARD.decode(&self.data).ok()
+    }
+}
 
 /// Copies machine-local, installation-local and security-sensitive settings
 /// from `local` onto `target`: the onboarding and seen version, the history
@@ -51,6 +132,42 @@ pub fn merge_settings(imported: &Settings, local: &Settings) -> Settings {
     let mut merged = imported.clone();
     keep_local(&mut merged, local);
     merged
+}
+
+/// Combines the selected categories of `imported` with the current local state.
+pub fn merge_settings_selected(
+    imported: &Settings,
+    local: &Settings,
+    categories: &[BackupCategory],
+) -> Settings {
+    let settings_selected = categories.contains(&BackupCategory::Settings);
+    let rules_selected = categories.contains(&BackupCategory::Rules);
+    let mut merged = if settings_selected {
+        imported.clone()
+    } else {
+        local.clone()
+    };
+    if settings_selected && !rules_selected {
+        merged.rules = local.rules.clone();
+    }
+    if rules_selected {
+        merged.rules = imported.rules.clone();
+    }
+    keep_local(&mut merged, local);
+    merged
+}
+
+/// Combines the preferences category of `imported` with the local preferences.
+pub fn merge_preferences_selected(
+    imported: &Preferences,
+    local: &Preferences,
+    categories: &[BackupCategory],
+) -> Preferences {
+    if categories.contains(&BackupCategory::Preferences) {
+        merge_preferences(imported, local)
+    } else {
+        local.clone()
+    }
 }
 
 /// The preference in which the history page keeps what the programs seen
@@ -136,8 +253,71 @@ impl TransferError {
 pub struct ImportedConfig {
     pub app_version: Option<String>,
     pub exported_at: Option<OffsetDateTime>,
+    pub device_name: Option<String>,
+    pub kind: Option<String>,
+    pub categories: Vec<BackupCategory>,
     pub settings: Settings,
     pub preferences: Preferences,
+    pub webdav: Option<Value>,
+    pub traffic: Option<Value>,
+    pub history_files: Vec<BackupFile>,
+    pub watch_files: Vec<BackupFile>,
+}
+
+impl ImportedConfig {
+    /// Categories actually present in the package.
+    pub fn available_categories(&self) -> Vec<BackupCategory> {
+        self.categories.clone()
+    }
+
+    /// Re-serializes the selected categories in the current format (fixtures/tests).
+    pub fn export_selected(
+        &self,
+        settings: &Settings,
+        preferences: &Preferences,
+        app_version: &str,
+        now: OffsetDateTime,
+        categories: &[BackupCategory],
+    ) -> serde_json::Result<Vec<u8>> {
+        export_package(
+            settings,
+            preferences,
+            ExportOptions {
+                app_version,
+                now,
+                device_name: self.device_name.as_deref().unwrap_or(""),
+                kind: self.kind.as_deref().unwrap_or("manual"),
+                categories,
+                webdav: self
+                    .webdav
+                    .clone()
+                    .filter(|_| categories.contains(&BackupCategory::WebDav)),
+                traffic: self
+                    .traffic
+                    .clone()
+                    .filter(|_| categories.contains(&BackupCategory::HistoryTraffic)),
+                history_files: categories
+                    .contains(&BackupCategory::HistoryData)
+                    .then(|| self.history_files.clone()),
+                watch_files: categories
+                    .contains(&BackupCategory::Watch)
+                    .then(|| self.watch_files.clone()),
+            },
+        )
+    }
+}
+
+/// Extra data included in a configuration / cloud backup package.
+pub struct ExportOptions<'a> {
+    pub app_version: &'a str,
+    pub now: OffsetDateTime,
+    pub device_name: &'a str,
+    pub kind: &'a str,
+    pub categories: &'a [BackupCategory],
+    pub webdav: Option<Value>,
+    pub traffic: Option<Value>,
+    pub history_files: Option<Vec<BackupFile>>,
+    pub watch_files: Option<Vec<BackupFile>>,
 }
 
 #[derive(Serialize)]
@@ -146,8 +326,23 @@ struct ExportedFile<'a> {
     argus_config: u64,
     app_version: &'a str,
     exported_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    device_name: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kind: Option<&'a str>,
+    categories: &'a [BackupCategory],
     settings: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rules: Option<Vec<argus_core::rules::ProcessRule>>,
     preferences: Preferences,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    webdav: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    traffic: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    history_files: Option<Vec<BackupFile>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    watch_files: Option<Vec<BackupFile>>,
 }
 
 /// Formats `now` as an ISO 8601 / RFC 3339 timestamp with its UTC offset to the
@@ -178,21 +373,78 @@ pub fn export(
     app_version: &str,
     now: OffsetDateTime,
 ) -> serde_json::Result<Vec<u8>> {
-    let mut clean = settings.clone();
+    let categories = BackupCategory::local_export_categories();
+    export_package(
+        settings,
+        preferences,
+        ExportOptions {
+            app_version,
+            now,
+            device_name: "",
+            kind: "manual",
+            categories: &categories,
+            webdav: None,
+            traffic: None,
+            history_files: None,
+            watch_files: None,
+        },
+    )
+}
+
+/// Serializes the chosen categories and optional history / WebDAV data into a
+/// pretty-printed UTF-8 JSON backup package.
+pub fn export_package(
+    settings: &Settings,
+    preferences: &Preferences,
+    options: ExportOptions<'_>,
+) -> serde_json::Result<Vec<u8>> {
+    let categories = options.categories;
+    let settings_selected = categories.contains(&BackupCategory::Settings);
+    let rules_selected = categories.contains(&BackupCategory::Rules);
+    let prefs_selected = categories.contains(&BackupCategory::Preferences);
+    let mut clean = if settings_selected {
+        settings.clone()
+    } else {
+        Settings::default()
+    };
+    if rules_selected && !settings_selected {
+        clean.rules = settings.rules.clone();
+    }
+    if !rules_selected {
+        clean.rules.clear();
+    }
     keep_local(&mut clean, &Settings::default());
-    let settings_value = saved_value(&clean)?;
-    let mut clean_prefs: Preferences = preferences
-        .iter()
-        .filter(|(key, _)| FilePreferenceStore::valid_key(key))
-        .map(|(key, value)| (key.clone(), value.clone()))
-        .collect();
+    let mut settings_value = saved_value(&clean)?;
+    if let Some(object) = settings_value.as_object_mut() {
+        // Rules are a category of their own in format 2.
+        object.remove("rules");
+    }
+    let clean_prefs: Preferences = if prefs_selected {
+        preferences
+            .iter()
+            .filter(|(key, _)| FilePreferenceStore::valid_key(key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
+    } else {
+        Preferences::new()
+    };
+    let mut clean_prefs = clean_prefs;
     keep_local_preferences(&mut clean_prefs, &Preferences::new());
+    let device_name = (!options.device_name.trim().is_empty()).then_some(options.device_name.trim());
     let payload = ExportedFile {
         argus_config: FORMAT_VERSION,
-        app_version,
-        exported_at: format_exported_at(now),
+        app_version: options.app_version,
+        exported_at: format_exported_at(options.now),
+        device_name,
+        kind: Some(options.kind),
+        categories,
         settings: settings_value,
+        rules: rules_selected.then(|| settings.rules.clone()),
         preferences: clean_prefs,
+        webdav: options.webdav,
+        traffic: options.traffic,
+        history_files: options.history_files,
+        watch_files: options.watch_files,
     };
     serde_json::to_vec_pretty(&payload)
 }
@@ -200,7 +452,16 @@ pub fn export(
 /// Parses and validates raw bytes of a configuration file without modifying any
 /// local state.
 pub fn parse(bytes: &[u8]) -> Result<ImportedConfig, TransferError> {
-    if bytes.len() as u64 > MAX_BYTES {
+    parse_with_limit(bytes, MAX_BYTES)
+}
+
+/// Parses a downloaded cloud backup package (up to [`MAX_PACKAGE_BYTES`]).
+pub fn parse_package(bytes: &[u8]) -> Result<ImportedConfig, TransferError> {
+    parse_with_limit(bytes, MAX_PACKAGE_BYTES)
+}
+
+fn parse_with_limit(bytes: &[u8], max: u64) -> Result<ImportedConfig, TransferError> {
+    if bytes.len() as u64 > max {
         return Err(TransferError::TooLarge);
     }
     // Text that does not parse is damaged only if it names itself an Argus
@@ -238,11 +499,30 @@ pub fn parse(bytes: &[u8]) -> Result<ImportedConfig, TransferError> {
         Some(Value::String(stamp)) => OffsetDateTime::parse(stamp.trim(), &Rfc3339).ok(),
         Some(_) => return Err(TransferError::Corrupt),
     };
+    let device_name = match root.get("deviceName") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(name)) => {
+            let trimmed = name.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_owned())
+        }
+        Some(_) => return Err(TransferError::Corrupt),
+    };
+    let kind = match root.get("kind") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(kind)) => Some(kind.clone()),
+        Some(_) => return Err(TransferError::Corrupt),
+    };
     let Some(settings_value @ Value::Object(_)) = root.get("settings") else {
         return Err(TransferError::Corrupt);
     };
     let mut settings: Settings =
         serde_json::from_value(settings_value.clone()).map_err(|_| TransferError::Corrupt)?;
+    if version >= 2
+        && let Some(rules) = root.get("rules")
+        && !rules.is_null()
+    {
+        settings.rules = serde_json::from_value(rules.clone()).map_err(|_| TransferError::Corrupt)?;
+    }
     settings.migrate();
 
     let Some(Value::Object(raw_prefs)) = root.get("preferences") else {
@@ -254,11 +534,47 @@ pub fn parse(bytes: &[u8]) -> Result<ImportedConfig, TransferError> {
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
 
+    let categories = match root.get("categories") {
+        Some(Value::Array(items)) => {
+            let mut categories = Vec::new();
+            for item in items {
+                let cat = item
+                    .as_str()
+                    .and_then(BackupCategory::parse)
+                    .ok_or(TransferError::Corrupt)?;
+                if !categories.contains(&cat) {
+                    categories.push(cat);
+                }
+            }
+            categories
+        }
+        Some(_) => return Err(TransferError::Corrupt),
+        None => vec![BackupCategory::Settings, BackupCategory::Preferences],
+    };
+
+    let webdav = root.get("webdav").filter(|v| !v.is_null()).cloned();
+    let traffic = root.get("traffic").filter(|v| !v.is_null()).cloned();
+    let history_files = match root.get("historyFiles") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(value) => serde_json::from_value(value.clone()).map_err(|_| TransferError::Corrupt)?,
+    };
+    let watch_files = match root.get("watchFiles") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(value) => serde_json::from_value(value.clone()).map_err(|_| TransferError::Corrupt)?,
+    };
+
     Ok(ImportedConfig {
         app_version,
         exported_at,
+        device_name,
+        kind,
+        categories,
         settings,
         preferences,
+        webdav,
+        traffic,
+        history_files,
+        watch_files,
     })
 }
 
@@ -421,7 +737,7 @@ mod tests {
         let bytes = export(&settings, &prefs, "0.8.0", sample_time()).unwrap();
         let raw: Value = serde_json::from_slice(&bytes).unwrap();
 
-        assert_eq!(raw["argusConfig"], 1);
+        assert_eq!(raw["argusConfig"], 2);
         assert_eq!(raw["appVersion"], "0.8.0");
         assert_eq!(raw["exportedAt"], "2026-12-10T12:00:00+08:00");
 
@@ -579,7 +895,7 @@ mod tests {
             assert_eq!(err, TransferError::NotArgusConfig, "{not_config}");
         }
 
-        for newer in [2u64, 3, 999, u64::MAX] {
+        for newer in [3u64, 4, 999, u64::MAX] {
             let payload = json!({
                 "argusConfig": newer,
                 "settings": {},

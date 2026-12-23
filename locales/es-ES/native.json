@@ -15,6 +15,12 @@
       "invalidData": "Los datos no son válidos.",
       "unexpectedEof": "Los datos están incompletos.",
       "timedOut": "Se agotó el tiempo de espera de la operación."
+    },
+    "webdav": {
+      "error": {
+        "urlRequired": "Enter a WebDAV address first",
+        "urlInvalid": "The address must start with http:// or https://"
+      }
     }
   },
   "installer": {

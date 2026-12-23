@@ -49,6 +49,8 @@ pub(in crate::frontend) enum ModalKind {
     PortableCleanup,
     HardwareSupport,
     CloseQuit,
+    WebDav,
+    WebDavRestore,
 }
 
 impl ModalKind {
@@ -86,6 +88,8 @@ impl ModalKind {
             "portableCleanup" => Some(Self::PortableCleanup),
             "hardwareSupport" => Some(Self::HardwareSupport),
             "closeQuit" => Some(Self::CloseQuit),
+            "webdav" => Some(Self::WebDav),
+            "webdavRestore" => Some(Self::WebDavRestore),
             _ => None,
         }
     }
@@ -124,6 +128,8 @@ impl ModalKind {
             Self::PortableCleanup => "portableCleanup",
             Self::HardwareSupport => "hardwareSupport",
             Self::CloseQuit => "closeQuit",
+            Self::WebDav => "webdav",
+            Self::WebDavRestore => "webdavRestore",
         }
     }
 
@@ -1011,6 +1017,24 @@ impl Desktop {
             ModalKind::HardwareSupport => {
                 let dialog = self.surface(dialog, id, 640., 16., window, cx);
                 self.support_report_dialog(dialog, &modal, cx)
+            }
+            ModalKind::WebDav => {
+                let dialog = self
+                    .surface(dialog, id, 680., 16., window, cx)
+                    .bg(widgets::solid(theme::token(
+                        "window-bg",
+                        self.nav.palette.dark,
+                    )));
+                self.webdav_dialog(dialog, &modal, window, cx)
+            }
+            ModalKind::WebDavRestore => {
+                let dialog = self
+                    .surface(dialog, id, 660., 16., window, cx)
+                    .bg(widgets::solid(theme::token(
+                        "window-bg",
+                        self.nav.palette.dark,
+                    )));
+                self.webdav_restore_dialog(dialog, &modal, window, cx)
             }
             _ => {
                 let dialog = self.surface(dialog, id, 420., 16., window, cx);
