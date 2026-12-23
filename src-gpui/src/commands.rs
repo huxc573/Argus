@@ -24,8 +24,8 @@ use argus_service::{Operation, Reply, Routed};
 pub use dispatch::{OnMain, execute, execute_on_main};
 pub use history::{
     clear_history, history_channels, history_events, history_frame, history_move, history_open_dir,
-    history_points, history_range, history_reset_dir, history_table, history_usage,
-    set_history_enabled, set_history_options, watch_points, watch_process,
+    history_points, history_range, history_reset_dir, history_table, history_traffic,
+    history_usage, set_history_enabled, set_history_options, watch_points, watch_process,
 };
 pub use process::{
     app_info, control_process_window, create_dump, debug_process, desktop_shell, disk_details,

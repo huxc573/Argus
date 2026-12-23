@@ -1064,6 +1064,27 @@ pub fn history_range(dir: &Path) -> Option<(i64, i64)> {
     history::range(dir)
 }
 
+/// Traffic totals per local calendar day over everything recorded.
+pub fn history_traffic(dir: &Path) -> history::TrafficSummary {
+    let series = history::traffic_series(dir, 0, i64::MAX);
+    summarize_traffic_local(&series, |utc| {
+        time::UtcOffset::local_offset_at(utc)
+            .ok()
+            .unwrap_or(time::UtcOffset::UTC)
+    })
+}
+
+fn summarize_traffic_local(
+    series: &history::TrafficSeries,
+    offset_at: impl Fn(time::OffsetDateTime) -> time::UtcOffset,
+) -> history::TrafficSummary {
+    history::summarize_traffic(series, |ts| {
+        let utc = time::OffsetDateTime::from_unix_timestamp(ts.div_euclid(1000)).ok()?;
+        let local = utc.to_offset(offset_at(utc));
+        Some((local.year(), local.month() as u8, local.day()))
+    })
+}
+
 pub fn history_points(
     dir: &Path,
     from: i64,
@@ -2605,5 +2626,51 @@ mod tests {
         sampler.shutdown();
         worker.join().unwrap();
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn traffic_days_follow_local_offset() {
+        let series = history::TrafficSeries {
+            bucket: history::TRAFFIC_BUCKET_MS,
+            buckets: vec![
+                history::TrafficBucket {
+                    ts: 0,
+                    upload: 10.0,
+                    download: 20.0,
+                    recorded_ms: history::TRAFFIC_BUCKET_MS,
+                },
+                history::TrafficBucket {
+                    ts: 20 * 3600 * 1000,
+                    upload: 30.0,
+                    download: 40.0,
+                    recorded_ms: history::TRAFFIC_BUCKET_MS,
+                },
+            ],
+        };
+        let east =
+            summarize_traffic_local(&series, |_| time::UtcOffset::from_hms(8, 0, 0).unwrap());
+        assert_eq!(east.days.len(), 2);
+        assert_eq!(
+            (east.days[0].year, east.days[0].month, east.days[0].day),
+            (1970, 1, 1)
+        );
+        assert_eq!((east.days[0].upload, east.days[0].download), (10.0, 20.0));
+        assert_eq!(
+            (east.days[1].year, east.days[1].month, east.days[1].day),
+            (1970, 1, 2)
+        );
+        assert_eq!((east.days[1].upload, east.days[1].download), (30.0, 40.0));
+
+        let west =
+            summarize_traffic_local(&series, |_| time::UtcOffset::from_hms(-5, 0, 0).unwrap());
+        assert_eq!(west.days.len(), 2);
+        assert_eq!(
+            (west.days[0].year, west.days[0].month, west.days[0].day),
+            (1969, 12, 31)
+        );
+        assert_eq!(
+            (west.days[1].year, west.days[1].month, west.days[1].day),
+            (1970, 1, 1)
+        );
     }
 }

@@ -721,6 +721,7 @@ pub enum AppCommand {
         points: usize,
     },
     HistoryUsage,
+    HistoryTraffic,
     WatchProcess {
         action: WatchAction,
     },
@@ -947,6 +948,7 @@ pub enum AppReply {
     HistoryFrame(Option<history::HistoryFrame>),
     HistoryTable(history::HistoryTable),
     HistoryUsage(argus_app::commands::HistoryUsageView),
+    HistoryTraffic(history::TrafficSummary),
     WatchProcess(Option<WatchView>),
     UpdateStatus(UpdateStatus),
     Services(Vec<ServiceInfo>),
@@ -1002,6 +1004,9 @@ impl AppReply {
             Self::HistoryFrame(v) => serde_json::to_value(v).expect("serializable history frame"),
             Self::HistoryTable(v) => serde_json::to_value(v).expect("serializable history table"),
             Self::HistoryUsage(v) => serde_json::to_value(v).expect("serializable history usage"),
+            Self::HistoryTraffic(v) => {
+                serde_json::to_value(v).expect("serializable history traffic")
+            }
             Self::WatchProcess(v) => serde_json::to_value(v).expect("serializable watch view"),
             Self::UpdateStatus(v) => serde_json::to_value(v).expect("serializable update status"),
             Self::Services(v) => serde_json::to_value(v).expect("serializable services"),
@@ -1157,6 +1162,9 @@ impl AppReply {
             "history_usage" => serde_json::from_value(value)
                 .map(Self::HistoryUsage)
                 .map_err(|_| decode_err()),
+            "history_traffic" => serde_json::from_value(value)
+                .map(Self::HistoryTraffic)
+                .map_err(|_| decode_err()),
             "portable_cleanup" => serde_json::from_value(value)
                 .map(Self::PortableCleanup)
                 .map_err(|_| decode_err()),
@@ -1231,6 +1239,7 @@ impl AppCommand {
             Self::HistoryFrame { .. } => "history_frame",
             Self::HistoryTable { .. } => "history_table",
             Self::HistoryUsage => "history_usage",
+            Self::HistoryTraffic => "history_traffic",
             Self::WatchProcess { .. } => "watch_process",
             Self::WatchPoints { .. } => "watch_points",
             Self::SetHistoryEnabled { .. } => "set_history_enabled",

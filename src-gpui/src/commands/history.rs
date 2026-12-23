@@ -21,6 +21,10 @@ pub fn history_range(dir: &HistoryDir) -> Option<(i64, i64)> {
     app_commands::history_range(&dir.read())
 }
 
+pub fn history_traffic(dir: &HistoryDir) -> history::TrafficSummary {
+    app_commands::history_traffic(&dir.read())
+}
+
 pub fn history_points(
     dir: &HistoryDir,
     from: i64,

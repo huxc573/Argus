@@ -151,6 +151,10 @@ pub(in crate::frontend) struct PerformanceState {
     pub history: pages::history::HistoryState,
     /// Inactive history subpage (system or watch) preserved across switches.
     pub history_parked: pages::history::HistoryState,
+    /// Whether the history page shows recorded traffic statistics instead.
+    pub traffic_open: bool,
+    /// The traffic statistics view's controls and last read.
+    pub history_traffic: pages::history::TrafficState,
     pub history_glide_queued: bool,
     pub history_pixel_timer: Option<Task<()>>,
     /// Where the history is about to move, while its card asks: an empty

@@ -216,6 +216,10 @@ pub(in crate::frontend) enum FrontendAction {
     },
     /// Switches between system and watch history subpages.
     HistoryPage(pages::history::Source),
+    /// Opens the recorded traffic statistics in the history page.
+    OpenHistoryTraffic,
+    /// Switches the traffic statistics between its list and calendar.
+    TrafficView(pages::history::TrafficView),
     /// Text to copy and the locale key naming it in the confirmation.
     Copy(String, &'static str),
     /// Text to copy and its name in the confirmation.
@@ -638,6 +642,8 @@ impl Desktop {
                 readings_order: Default::default(),
                 history: Default::default(),
                 history_parked: pages::history::HistoryState::watch(),
+                traffic_open: false,
+                history_traffic: Default::default(),
                 history_glide_queued: false,
                 history_pixel_timer: None,
                 history_move_to: None,

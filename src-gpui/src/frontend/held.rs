@@ -16,7 +16,7 @@ use argus_core::details::ProcessDetails;
 use argus_core::filelock::LockReport;
 use argus_core::hardware::disk_details::DiskDetails;
 use argus_core::history::{
-    HistoryChannel, HistoryEvents, HistoryFrame, HistorySeries, HistoryTable,
+    HistoryChannel, HistoryEvents, HistoryFrame, HistorySeries, HistoryTable, TrafficSummary,
 };
 use argus_core::rules::RuleStats;
 use argus_core::watch::WatchView;
@@ -133,6 +133,8 @@ pub(in crate::frontend) struct Held {
     pub(in crate::frontend) history_days: Heard<HistorySeries>,
     /// The range picker's events.
     pub(in crate::frontend) history_events: Heard<HistoryEvents>,
+    /// The history page's daily upload and download totals.
+    pub(in crate::frontend) history_traffic: Heard<TrafficSummary>,
     /// A fixture's answers to the history page's own queries.
     pub(in crate::frontend) history_given: GivenHistory,
     /// Each process's details, by the key of its row: those asked for
@@ -168,6 +170,7 @@ impl Held {
             history_usage: Heard::NotYet,
             history_days: Heard::NotYet,
             history_events: Heard::NotYet,
+            history_traffic: Heard::NotYet,
             history_given: GivenHistory::default(),
             details: HashMap::new(),
             signatures: HashMap::new(),
@@ -245,6 +248,9 @@ impl Held {
             (Answer::HistoryEvents, AppReply::HistoryEvents(told)) => {
                 self.history_events = Heard::Told(told.clone());
             }
+            (Answer::HistoryTraffic, AppReply::HistoryTraffic(told)) => {
+                self.history_traffic = Heard::Told(told.clone());
+            }
             (Answer::Details(key), AppReply::ProcessDetails(told)) => {
                 self.details.insert(key.clone(), told.clone());
             }
@@ -282,6 +288,7 @@ impl Held {
             Answer::HistoryUsage => self.history_usage = Heard::NotYet,
             Answer::HistoryDays => self.history_days = Heard::NotYet,
             Answer::HistoryEvents => self.history_events = Heard::NotYet,
+            Answer::HistoryTraffic => self.history_traffic = Heard::NotYet,
             Answer::Details(key) => {
                 self.details.remove(key);
             }
@@ -319,6 +326,7 @@ impl Held {
             Answer::HistoryUsage => self.history_usage.came(),
             Answer::HistoryDays => self.history_days.came(),
             Answer::HistoryEvents => self.history_events.came(),
+            Answer::HistoryTraffic => self.history_traffic.came(),
             Answer::HistoryPoints => given.points.is_some(),
             Answer::HistoryChannels => given.channels.is_some(),
             Answer::HistoryFrame => given.frame.came(),

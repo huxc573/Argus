@@ -417,5 +417,41 @@
     "full": "O histórico não está sendo salvo: a unidade da pasta do histórico está cheia.",
     "other": "O histórico não está sendo salvo: falha ao gravar na pasta do histórico. Consulte o log de diagnóstico para mais detalhes.",
     "locate": "Alterar local"
+  },
+  "traffic": {
+    "title": "Tráfego",
+    "list": "Lista",
+    "calendar": "Calendário",
+    "today": "Tráfego de hoje",
+    "month": "Este mês",
+    "recorded": "Registrado",
+    "allRecords": "Todos os registros",
+    "upload": "Envio",
+    "download": "Download",
+    "total": "Tráfego total",
+    "chart": "Gráfico",
+    "date": "Data",
+    "days": {
+      "one": "{count} dia",
+      "many": "{count} dias",
+      "other": "{count} dias"
+    },
+    "averagePerDay": "Média {value}/dia",
+    "peakDay": "Pico {date} · {value}",
+    "period": "Agrupar por",
+    "periodDay": "Diário",
+    "periodWeek": "Semanal",
+    "periodMonth": "Mensal",
+    "scale": "Escala do gráfico",
+    "scaleLog": "Escala logarítmica",
+    "scaleLinear": "Escala linear",
+    "monthOverview": "Resumo do mês",
+    "tier": "Escala de tráfego",
+    "tier0": "0 – 1 GB",
+    "tier1": "1 – 10 GB",
+    "tier2": "10 – 100 GB",
+    "tier3": "100 GB – 1 TB",
+    "tier4": "1 TB+",
+    "estimate": "Estimado pela integração das velocidades registradas; períodos sem execução ou pausados não são contados."
   }
 }

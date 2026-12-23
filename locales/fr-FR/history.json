@@ -417,5 +417,41 @@
     "full": "L’historique n’est pas enregistré : le lecteur du dossier de l’historique est plein.",
     "other": "L’historique n’est pas enregistré : l’écriture dans le dossier de l’historique a échoué. Consultez le journal de diagnostic pour en savoir plus.",
     "locate": "Modifier l’emplacement"
+  },
+  "traffic": {
+    "title": "Trafic",
+    "list": "Liste",
+    "calendar": "Calendrier",
+    "today": "Trafic aujourd’hui",
+    "month": "Ce mois",
+    "recorded": "Enregistré",
+    "allRecords": "Tous les enregistrements",
+    "upload": "Envoi",
+    "download": "Réception",
+    "total": "Trafic total",
+    "chart": "Graphique",
+    "date": "Date",
+    "days": {
+      "one": "{count} jour",
+      "many": "{count} jours",
+      "other": "{count} jours"
+    },
+    "averagePerDay": "Moyenne {value}/jour",
+    "peakDay": "Pic {date} · {value}",
+    "period": "Regrouper par",
+    "periodDay": "Par jour",
+    "periodWeek": "Par semaine",
+    "periodMonth": "Par mois",
+    "scale": "Échelle du graphique",
+    "scaleLog": "Échelle logarithmique",
+    "scaleLinear": "Échelle linéaire",
+    "monthOverview": "Aperçu du mois",
+    "tier": "Échelle du trafic",
+    "tier0": "0 – 1 GB",
+    "tier1": "1 – 10 GB",
+    "tier2": "10 – 100 GB",
+    "tier3": "100 GB – 1 TB",
+    "tier4": "1 TB+",
+    "estimate": "Estimation par intégration des débits enregistrés ; les périodes d’arrêt ou de pause sont exclues."
   }
 }

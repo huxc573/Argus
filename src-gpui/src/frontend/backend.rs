@@ -1596,6 +1596,14 @@ impl Desktop {
             FrontendAction::HistoryPage(page) => {
                 self.set_history_page_and_load(page, window, cx);
             }
+            FrontendAction::OpenHistoryTraffic => {
+                self.open_history_traffic(window, cx);
+            }
+            FrontendAction::TrafficView(view) => {
+                self.prefs.set("history.trafficView", view.key());
+                self.perf.history_traffic.view = view;
+                cx.notify();
+            }
             FrontendAction::Copy(value, what) => self.copy_text(value, label(what), cx),
             FrontendAction::CopyAs(value, what) => self.copy_text(value, what, cx),
             FrontendAction::CopyDetails(key) => match self.details_text(&key) {

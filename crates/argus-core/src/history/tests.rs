@@ -21,6 +21,7 @@ mod storage;
 mod streamed_compression;
 mod tail_replay;
 mod tail_resilience;
+mod traffic;
 mod upgrade_from_0_8;
 mod value_bounds;
 use super::*;

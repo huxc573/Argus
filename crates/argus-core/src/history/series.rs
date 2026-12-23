@@ -501,7 +501,7 @@ fn read_series(
                               out: &mut HistorySeries| {
                 let read = || DayRead::by_frames(path, idx.clone(), range.clone(), false);
                 if idx.version == VERSION {
-                    let mut visit = |ts, values: &[f64]| {
+                    let mut visit = |ts, _span, values: &[f64]| {
                         if bucket < FRAME_MS && ts < from {
                             return;
                         }
@@ -509,9 +509,11 @@ fn read_series(
                         let bin = grid.bin(acc, out, ts, FRAME_MS);
                         bin.update(ts, pk[0], vals.iter().copied());
                     };
-                    if !idx.try_visit_cached_v5_system_frames(range.clone(), &want, &mut visit)
-                        && let Some(d) = read()
-                    {
+                    let hit = {
+                        let mut cached = |ts, values: &[f64]| visit(ts, FRAME_MS, values);
+                        idx.try_visit_cached_v5_system_frames(range.clone(), &want, &mut cached)
+                    };
+                    if !hit && let Some(d) = read() {
                         d.visit_v5_system_frames(&want, cache_frames, visit);
                     }
                     return;

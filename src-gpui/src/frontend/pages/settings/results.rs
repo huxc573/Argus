@@ -115,6 +115,8 @@ impl Desktop {
                     2500,
                 );
                 self.held.forget(&Answer::HistoryUsage);
+                self.held.forget(&Answer::HistoryTraffic);
+                self.perf.history_traffic.asked_at = None;
                 self.request(
                     AppCommand::HistoryUsage,
                     Some(Answer::HistoryUsage),
@@ -136,6 +138,8 @@ impl Desktop {
             "history_move" | "history_reset_dir" => {
                 self.overlay.busy.remove("historyMove");
                 self.perf.history_move_to = None;
+                self.held.forget(&Answer::HistoryTraffic);
+                self.perf.history_traffic.asked_at = None;
                 // Copies the folder given up could not delete are left to
                 // the user, who needs to hear where they are.
                 let left = match reply {

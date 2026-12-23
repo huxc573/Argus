@@ -574,7 +574,7 @@ impl DayRead {
         &self,
         want: &[usize],
         cache_frames: bool,
-        mut visit: impl FnMut(i64, &[f64]),
+        mut visit: impl FnMut(i64, i64, &[f64]),
     ) {
         let Some(chunks) = self.v5_chunk_span() else {
             return;
@@ -593,7 +593,11 @@ impl DayRead {
             let slot = self.idx.v5_sys_cache.get(c_idx);
             let kept = slot.and_then(|s| index::cached_sys_chunk(s, chunk));
             if let Some(cached) = &kept
-                && cached.data.visit(local, &want, &mut scratch, &mut visit)
+                && cached
+                    .data
+                    .visit(local, &want, &mut scratch, &mut |ts, vals| {
+                        visit(ts, FRAME_MS, vals)
+                    })
             {
                 continue;
             }
@@ -618,9 +622,9 @@ impl DayRead {
                     &mut pred,
                     &mut sys_dec,
                     lo..hi,
-                    &mut |ts: i64, vals: &[f64]| {
+                    &mut |ts: i64, span: i64, vals: &[f64]| {
                         project(vals, row);
-                        visit(ts, row);
+                        visit(ts, span, row);
                     },
                 );
                 continue;
@@ -635,7 +639,7 @@ impl DayRead {
                 &mut pred,
                 &mut sys_dec,
                 0..n_frames,
-                &mut |ts: i64, vals: &[f64]| {
+                &mut |ts: i64, span: i64, vals: &[f64]| {
                     let k = ts_vec.len();
                     ts_vec.push(ts);
                     vals_vec.extend(
@@ -644,7 +648,7 @@ impl DayRead {
                     );
                     if (lo..hi).contains(&k) {
                         project(vals, row);
-                        visit(ts, row);
+                        visit(ts, span, row);
                     }
                 },
             )
@@ -670,6 +674,15 @@ impl DayRead {
     pub(super) fn visit_v6_system_minutes(&self, mut visit: impl FnMut(i64, &[Band])) {
         for i in self.range.clone() {
             self.with_v6_sys_minute(i, |m| visit(m.ts, &m.bands));
+        }
+    }
+
+    pub(super) fn visit_v6_system_minutes_with_coverage(
+        &self,
+        mut visit: impl FnMut(&minute_v6::V6DecodedSysMinute),
+    ) {
+        for i in self.range.clone() {
+            self.with_v6_sys_minute(i, |m| visit(m));
         }
     }
 

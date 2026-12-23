@@ -212,7 +212,24 @@ export function historyData(fixture) {
     })),
   };
 
-  return { historyChannels: channels, historyPoints: points, historyFrame, historyTable, historyRange: [first - 20 * 3600000, now] };
+  // Local-day traffic totals over the last 60 days, with a few unrecorded days.
+  const historyTraffic = { days: [] };
+  for (let back = 59; back >= 0; back--) {
+    if (back % 13 === 4) continue;
+    const date = new Date(now - back * DAY);
+    const upload = (0.15 + 1.6 * smooth(back, 11, 9)) * GIB;
+    const download = (0.8 + 9.2 * smooth(back, 23, 11) + (date.getUTCMonth() % 2) * 0.6) * GIB;
+    historyTraffic.days.push({
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth() + 1,
+      day: date.getUTCDate(),
+      upload: Math.round(upload),
+      download: Math.round(download),
+      recordedMs: 8 * 3600000 + ((back * 37) % 50) * 60000,
+    });
+  }
+
+  return { historyChannels: channels, historyPoints: points, historyFrame, historyTable, historyRange: [first - 20 * 3600000, now], historyTraffic };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

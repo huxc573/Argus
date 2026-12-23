@@ -411,5 +411,40 @@
     "full": "History is not being saved: the drive of the history folder is full.",
     "other": "History is not being saved: writing to the history folder failed. See the diagnostic log for details.",
     "locate": "Change location"
+  },
+  "traffic": {
+    "title": "Traffic",
+    "list": "List",
+    "calendar": "Calendar",
+    "today": "Today's traffic",
+    "month": "This month",
+    "recorded": "Recorded",
+    "allRecords": "All records",
+    "upload": "Upload",
+    "download": "Download",
+    "total": "Total traffic",
+    "chart": "Chart",
+    "date": "Date",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "averagePerDay": "Average {value}/day",
+    "peakDay": "Peak {date} · {value}",
+    "period": "Period",
+    "periodDay": "Daily",
+    "periodWeek": "Weekly",
+    "periodMonth": "Monthly",
+    "scale": "Chart scale",
+    "scaleLog": "Logarithmic scale",
+    "scaleLinear": "Linear scale",
+    "monthOverview": "This month",
+    "tier": "Traffic scale",
+    "tier0": "0 – 1 GB",
+    "tier1": "1 – 10 GB",
+    "tier2": "10 – 100 GB",
+    "tier3": "100 GB – 1 TB",
+    "tier4": "1 TB+",
+    "estimate": "Estimated from recorded network rates; time not running or paused is excluded."
   }
 }
