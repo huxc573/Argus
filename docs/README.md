@@ -14,6 +14,7 @@
 ## 使用指南
 
 - [界面与操作](guide/README.md)：窗口布局、页面一览、跨页面的操作、键盘与权限
+- [增强版](guide/enhance.md)：enhance 整合分支的功能入口、预览与使用说明
 - [进程](guide/processes.md)：视图、分组、列、详细信息与进程操作
 - [性能](guide/performance.md)：各设备的曲线、读数，以及内存、磁盘与 GPU 详情
 - [服务与启动项](guide/services.md)：服务与启动项的管理、列宽与删除
