@@ -15,6 +15,12 @@
       "invalidData": "데이터가 올바르지 않습니다.",
       "unexpectedEof": "데이터가 불완전합니다.",
       "timedOut": "작업 시간이 초과되었습니다."
+    },
+    "webdav": {
+      "error": {
+        "urlRequired": "Enter a WebDAV address first",
+        "urlInvalid": "The address must start with http:// or https://"
+      }
     }
   },
   "installer": {

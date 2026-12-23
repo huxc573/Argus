@@ -13,6 +13,7 @@ mod scrim;
 mod service_actions;
 mod support_report;
 mod toasts;
+mod webdav;
 
 pub(super) use frame::{Ask, DialogFrame, Modal, ModalKind};
 pub(in crate::frontend) use outcomes::deleted_name;
@@ -415,6 +416,16 @@ impl Desktop {
                 String::new(),
                 None,
             ),
+            "webdav" => (
+                label("settings.webdav.dialogTitle"),
+                String::new(),
+                None,
+            ),
+            "webdavRestore" => (
+                label("settings.webdav.restore.title"),
+                String::new(),
+                None,
+            ),
             "onboarding" => (
                 label("settings.about.onboarding.title"),
                 String::new(),
@@ -483,6 +494,8 @@ impl Desktop {
                 }
                 ModalKind::Task => self.init_task_forms(&mut args, window, cx),
                 ModalKind::Fonts => self.init_font_dialog(&mut args, window, cx),
+                ModalKind::WebDav => self.init_webdav_forms(&mut args, window, cx),
+                ModalKind::WebDavRestore => self.init_webdav_restore(&mut args, window, cx),
                 ModalKind::Note => self.form(
                     "value",
                     text(&self.marks()[text(&args, "key")], "note"),
@@ -727,7 +740,9 @@ impl Desktop {
             ModalKind::FileLock
             | ModalKind::Update
             | ModalKind::Inspector
-            | ModalKind::HardwareSupport => {}
+            | ModalKind::HardwareSupport
+            | ModalKind::WebDav
+            | ModalKind::WebDavRestore => {}
             _ => self.act(FrontendAction::Confirm, window, cx),
         }
     }

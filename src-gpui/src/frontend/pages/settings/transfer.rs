@@ -20,7 +20,12 @@ fn suggested_export_name(stem: &str, now: OffsetDateTime) -> String {
 }
 
 impl Desktop {
-    pub(super) fn transfer_cards(&self, cards: &mut Vec<SectionCard>, cx: &mut Context<Self>) {
+    pub(super) fn transfer_cards(
+        &self,
+        cards: &mut Vec<SectionCard>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let p = self.nav.palette;
         let busy = self.overlay.busy.contains("configTransfer");
         let export_label = label("settings.transfer.export");
@@ -66,6 +71,52 @@ impl Desktop {
         cards.push(SectionCard::new(
             element,
             [title, desc_text, excluded_text, export_label, import_label],
+        ));
+
+        // WebDAV cloud backup card.
+        let wd_title = label("settings.webdav.cardTitle");
+        let wd_desc = label("settings.webdav.cardDesc");
+        let wd_open = label("settings.webdav.open");
+        let status = if self.webdav.last_backup_at.is_empty() {
+            label("settings.webdav.neverBackedUp")
+        } else if self.webdav.last_backup_ok {
+            tr!(
+                "settings.webdav.lastSuccess",
+                time = self.webdav.last_backup_at,
+                message = self.webdav.last_backup_message
+            )
+        } else {
+            tr!(
+                "settings.webdav.lastFailure",
+                time = self.webdav.last_backup_at,
+                message = self.webdav.last_backup_message
+            )
+        };
+        let wd_desc_el = div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(wd_desc.clone())
+            .child(div().text_color(p.faint).child(status.clone()))
+            .into_any_element();
+        let wd_btn = self
+            .btn("open-webdav", wd_open.clone(), Some("UploadIcon"), Tone::Plain)
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.open_webdav_dialog(window, cx)
+            }))
+            .into_any_element();
+        let wd_element = self.setting(
+            "webdavBackup",
+            self.glyph("TransferIcon"),
+            wd_title.clone(),
+            Some(wd_desc_el),
+            None,
+            vec![wd_btn],
+        );
+        let _ = window;
+        cards.push(SectionCard::new(
+            wd_element,
+            [wd_title, wd_desc, wd_open, status],
         ));
     }
 

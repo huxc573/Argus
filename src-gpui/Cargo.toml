@@ -39,6 +39,7 @@ url = "2"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream", "system-proxy"] }
 futures-util = "0.3"
+roxmltree = "0.21"
 time = { version = "0.3", features = ["parsing", "local-offset"] }
 rfd = "0.18"
 tempfile = "3"

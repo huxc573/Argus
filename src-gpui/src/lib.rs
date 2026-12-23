@@ -44,6 +44,7 @@ mod update_signature;
 mod update_state;
 mod update_transport;
 mod updater;
+mod webdav;
 mod window_motion;
 mod window_picker;
 mod window_state;
@@ -79,6 +80,9 @@ pub struct HistoryDir {
     recording_allowed: bool,
 }
 impl HistoryDir {
+    pub(crate) fn current(&self) -> PathBuf {
+        self.read().clone()
+    }
     fn read(&self) -> std::sync::RwLockReadGuard<'_, PathBuf> {
         self.path.read().unwrap_or_else(|e| e.into_inner())
     }

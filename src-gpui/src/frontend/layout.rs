@@ -840,6 +840,10 @@ impl Desktop {
         let p = self.nav.palette;
         let navigation_at_top = self.navigation_at_top(window);
         let window_brand: SharedString = argus_app::config::app_title().into();
+        // Development builds show their branch and build count beside the brand.
+        let dev_build = Some(env!("ARGUS_DEV_LABEL"))
+            .filter(|label| !label.is_empty())
+            .map(str::to_owned);
         let owner = cx.entity().downgrade();
         let height = theme::dimension("toolbarHeight");
         let start = div()
@@ -858,6 +862,14 @@ impl Desktop {
             // (24/30/36/42/48 device pixels, as on the taskbar).
             .child(widgets::logo(24.))
             .child(window_brand)
+            .when_some(dev_build, |d, tag| {
+                d.child(
+                    div()
+                        .text_size(theme::font(11.))
+                        .text_color(p.muted)
+                        .child(tag),
+                )
+            })
             .on_prepaint(track_title(
                 0,
                 self.nav.toolbar_regions.clone(),

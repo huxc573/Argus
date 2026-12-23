@@ -15,6 +15,12 @@
       "invalidData": "البيانات غير صالحة.",
       "unexpectedEof": "البيانات غير مكتملة.",
       "timedOut": "انتهت مهلة العملية."
+    },
+    "webdav": {
+      "error": {
+        "urlRequired": "Enter a WebDAV address first",
+        "urlInvalid": "The address must start with http:// or https://"
+      }
     }
   },
   "installer": {

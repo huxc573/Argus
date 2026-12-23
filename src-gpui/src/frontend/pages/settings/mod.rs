@@ -579,7 +579,7 @@ impl Desktop {
             "ai" => self.ai_cards(&mut cards, window, cx),
             "rules" => self.rule_cards(&mut cards, window, cx),
             "update" => self.update_cards(&mut cards, window, cx),
-            "transfer" => self.transfer_cards(&mut cards, cx),
+            "transfer" => self.transfer_cards(&mut cards, window, cx),
             _ => {}
         }
         cards

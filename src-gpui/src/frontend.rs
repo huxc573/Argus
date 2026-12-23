@@ -412,6 +412,12 @@ struct Desktop {
     table_chrome: state::TableChromeState,
     nav: state::NavigationChromeState,
     overlay: state::OverlayModalState,
+    /// WebDAV cloud backup state: saved config, remote list and status message.
+    webdav: argus_app::webdav::WebDavConfig,
+    webdav_remote: Vec<crate::webdav::RemoteBackup>,
+    webdav_selected: Option<String>,
+    webdav_busy: bool,
+    webdav_message: Option<String>,
 }
 impl Desktop {
     fn publish_memory(&self, cx: &App) {
@@ -725,6 +731,11 @@ impl Desktop {
                 settings_epoch: None,
             },
             overlay: state::OverlayModalState::default(),
+            webdav: crate::webdav::load_config(&host),
+            webdav_remote: Vec::new(),
+            webdav_selected: None,
+            webdav_busy: false,
+            webdav_message: None,
         };
         this.subscriptions.push(
             cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {

@@ -15,3 +15,4 @@ pub mod sampler;
 pub mod settings;
 mod staging;
 pub mod tasks;
+pub mod webdav;
