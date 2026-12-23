@@ -68,6 +68,11 @@ pub struct Cell {
     /// `value` says why there is none ("未开启"): in plain ink and as
     /// quiet as a unit, in every style.
     pub quiet: bool,
+    /// Its own label colour, overriding the monitor's label colour mode.
+    pub label_color: Option<[u8; 3]>,
+    /// Its own normal-value colour, overriding the monitor's value colour
+    /// mode; threshold colours still take over.
+    pub value_color: Option<[u8; 3]>,
 }
 
 impl Cell {
@@ -670,10 +675,13 @@ fn spots_along(
 }
 
 /// Monitor style, text size, row count, independent label and value colours, and opacity.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
     pub style: Style,
     pub size: TaskbarSize,
+    /// Base font size in pixels on a 48 px taskbar when typed by hand; zero
+    /// to follow `size`.
+    pub font_px: f32,
     /// One row of labels or two on a horizontal taskbar; the other styles
     /// ignore it.
     pub rows: u8,
@@ -692,6 +700,7 @@ impl Default for Look {
         Self {
             style: Style::default(),
             size: TaskbarSize::default(),
+            font_px: 0.,
             rows: 2,
             label_color_mode: ColorMode::Colored,
             label_color: [0, 0, 0],
@@ -703,11 +712,24 @@ impl Default for Look {
     }
 }
 
+impl Look {
+    /// What it multiplies the base text size by: the typed size when
+    /// there is one, else the chosen size.
+    pub fn size_factor(self) -> f32 {
+        if self.font_px > 0. {
+            self.font_px / 15.
+        } else {
+            self.size.factor()
+        }
+    }
+}
+
 impl From<&TaskbarMonitor> for Look {
     fn from(monitor: &TaskbarMonitor) -> Self {
         Self {
             style: monitor.style,
             size: monitor.size,
+            font_px: monitor.font_px,
             rows: monitor.rows,
             label_color_mode: monitor.label_color_mode,
             label_color: parse_hex_color(&monitor.label_color).unwrap_or([0, 0, 0]),
@@ -738,7 +760,7 @@ pub fn size_scale(height: i32, scale: f32) -> f32 {
 /// A value's figure and its unit: "12.4" and " MB/s", the unit drawn
 /// smaller and quieter. A value with more figures after its first unit (an
 /// uptime) stays whole; an unknown value's dash counts as a figure.
-fn split(value: &str) -> (&str, &str) {
+pub(crate) fn split(value: &str) -> (&str, &str) {
     let at = value
         .find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ',' | '—')))
         .unwrap_or(value.len());
@@ -829,7 +851,10 @@ fn figure_from(
     }
 }
 
-pub(super) fn label_paint(look: Look, tone: Tone) -> (Paint, Shade) {
+pub(super) fn label_paint(look: Look, tone: Tone, color: Option<[u8; 3]>) -> (Paint, Shade) {
+    if let Some(color) = color {
+        return (Paint::Custom(color), Shade::Full);
+    }
     match look.label_color_mode {
         ColorMode::Monochrome => (Paint::Monochrome, Shade::Full),
         ColorMode::Custom => (Paint::Custom(look.label_color), Shade::Full),
@@ -844,6 +869,9 @@ pub(super) fn value_paint(cell: &Cell, tone: Tone, look: Look) -> Paint {
     }
     if let Some(paint) = Paint::of(cell.level) {
         return paint;
+    }
+    if let Some(color) = cell.value_color {
+        return Paint::Custom(color);
     }
     match look.value_color_mode {
         ColorMode::Monochrome => Paint::Monochrome,
@@ -947,16 +975,29 @@ pub fn lay_out_within(
     mut reserve: Option<(&mut Reserve, Instant)>,
     room: i32,
 ) -> Layout {
-    let low = height < (36. * scale).round() as i32;
-    let style = if low { Style::Labels } else { look.style };
+    let style = look.style;
     let bar_scale = scale;
-    let scale = size_scale(height, scale) * look.size.factor();
+    let scale = size_scale(height, scale) * look.size_factor();
+    let font = font_size(scale);
+    let margin = (4. * bar_scale).round() as i32;
+    let rows = |behind: bool| {
+        let desired = if behind {
+            2
+        } else {
+            usize::from(look.rows.clamp(1, 2))
+        };
+        if desired == 2 && height - margin < font {
+            1
+        } else {
+            desired
+        }
+    };
     // Lays out `laid`, noting where each reading (each column of labels)
     // ends.
     let mut pass = |laid: &[Group]| {
         let mut layout = Layout {
             height,
-            font: font_size(scale),
+            font,
             opacity: look.opacity.clamp(60, 100),
             ..Layout::default()
         };
@@ -974,7 +1015,7 @@ pub fn lay_out_within(
                 laid,
                 scale,
                 bar_scale,
-                low,
+                rows(false),
                 look,
                 fonts,
                 reserve,
@@ -986,7 +1027,7 @@ pub fn lay_out_within(
                 laid,
                 scale,
                 bar_scale,
-                low,
+                rows(true),
                 look,
                 fonts,
                 reserve,
@@ -1026,7 +1067,7 @@ pub fn lay_out_within(
         }
         .lay_out(fonts)
     };
-    if style == Style::Graphs || (style == Style::Labels && !low && look.rows >= 2) {
+    if style == Style::Graphs || (style == Style::Labels && rows(false) >= 2) {
         let mut width = 2 * pad;
         let mut plain = None;
         let mut marked = None;
@@ -1269,7 +1310,7 @@ fn labels(
     groups: &[Group],
     scale: f32,
     bar_scale: f32,
-    low: bool,
+    rows: usize,
     look: Look,
     fonts: &impl Fonts,
     mut reserve: Option<(&mut Reserve, Instant)>,
@@ -1277,13 +1318,6 @@ fn labels(
 ) -> i32 {
     let px = |logical: f32| (logical * scale).round() as i32;
     let (font, height) = (layout.font, layout.height);
-    let rows = if low {
-        1
-    } else if behind {
-        2
-    } else {
-        look.rows.clamp(1, 2) as usize
-    };
     let margin = (4. * bar_scale).round() as i32;
     let line =
         ((font as f32 * 4. / 3.).round() as i32).min((height - margin).max(font) / rows as i32);
@@ -1362,7 +1396,7 @@ fn labels(
             }
             let y = top + row as i32 * line + baseline;
             if !tag.is_empty() {
-                let (paint, shade) = label_paint(look, group.tone);
+                let (paint, shade) = label_paint(look, group.tone, cell.label_color);
                 layout.runs.push(Run {
                     text: tag.clone(),
                     x,
@@ -1428,7 +1462,7 @@ fn curves(
                 ));
                 let width = inside + name + px(9.) + room + inside;
                 let baseline = top + px(15.);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = label_paint(look, group.tone, cell.label_color);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x: x + inside,
@@ -1471,7 +1505,7 @@ fn curves(
                 let width = inside + marks + px(6.) + room + inside;
                 for (row, cell) in cells.iter().take(2).enumerate() {
                     let baseline = top + [px(13.), px(26.)][row];
-                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone);
+                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone, cell.label_color);
                     layout.runs.push(Run {
                         text: cell.label.clone(),
                         x: x + inside,
@@ -1554,7 +1588,7 @@ fn capsules(
             [cell] => {
                 let centre = [x as f32 + dot as f32 / 2., y as f32 + tall as f32 / 2.];
                 x += dot + px(5.);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = label_paint(look, group.tone, cell.label_color);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x,
@@ -1585,7 +1619,7 @@ fn capsules(
                     if row > 0 {
                         x += px(8.);
                     }
-                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone);
+                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone, cell.label_color);
                     layout.runs.push(Run {
                         text: cell.label.clone(),
                         x,
@@ -1665,7 +1699,7 @@ fn figures(
                     figure_width(fonts, &cell.widest, large, unit),
                 );
                 let width = fonts.width(cell.tag(), name_size, false).max(room);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = label_paint(look, group.tone, cell.label_color);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x,
@@ -1710,7 +1744,7 @@ fn figures(
                 let width = marks + px(4.) + room;
                 for (row, cell) in cells.iter().take(2).enumerate() {
                     let baseline = middle + [-px(3.), px(14.)][row];
-                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone);
+                    let (lbl_paint, lbl_shade) = label_paint(look, group.tone, cell.label_color);
                     layout.runs.push(Run {
                         text: cell.label.clone(),
                         x,
@@ -2075,7 +2109,17 @@ mod tests {
         let network = labels.span(&Target::Reading("network".into())).unwrap();
         assert_eq!((network[1], network[3]), (0, 48));
         // In one row of labels the rates' two columns make one spot.
-        let low = lay_out(&groups, 30, 1., look(Style::Labels), &Even, None);
+        let low = lay_out(
+            &groups,
+            30,
+            1.,
+            Look {
+                rows: 1,
+                ..look(Style::Labels)
+            },
+            &Even,
+            None,
+        );
         let network = Target::Reading("network".into());
         let spots = low.spots.iter().filter(|spot| spot.target == network);
         assert_eq!(spots.count(), 1);
@@ -2116,7 +2160,17 @@ mod tests {
         }
         // In one row the rates' two columns light up as one, the gap
         // between them too.
-        let low = lay_out(&groups, 30, 1., look(Style::Labels), &Even, None);
+        let low = lay_out(
+            &groups,
+            30,
+            1.,
+            Look {
+                rows: 1,
+                ..look(Style::Labels)
+            },
+            &Even,
+            None,
+        );
         let pair = low
             .lit
             .iter()
@@ -2360,11 +2414,15 @@ mod tests {
         );
         assert_eq!(held.width, layout.width - 10);
         // A taskbar too low for two rows sets them side by side, everything
-        // smaller: 13 px text, padding 7, gap 6, 10 between columns.
+        // smaller; the small taskbar's 30 px keeps two rows of its usual
+        // 13 px text, scaled by its height: padding 7, inner 6.
         let low = lay_out(&groups, 30, 1., look(Style::Labels), &Even, None);
         assert_eq!(low.font, 13);
-        assert_eq!(low.width, 7 + 76 + 10 + 76 + 7);
-        assert!(low.runs.iter().all(|run| run.baseline == 6 + 13));
+        assert_eq!(low.width, 7 + 30 + 6 + 40 + 7);
+        assert_eq!(
+            values(&low.runs)[1].baseline - values(&low.runs)[0].baseline,
+            13
+        );
         // Windows 10's 40 px taskbar still takes two rows of 13 px.
         let lower = lay_out(&groups, 40, 1., look(Style::Labels), &Even, None);
         assert_eq!(lower.font, 13);
@@ -2461,6 +2519,7 @@ mod tests {
                 "{height}"
             );
         }
+        // Large text keeps two rows on a 30 px taskbar too, scaled to fit.
         let large_low = lay_out(
             &groups,
             30,
@@ -2472,7 +2531,7 @@ mod tests {
             &Even,
             None,
         );
-        assert_eq!(
+        assert_ne!(
             values(&large_low.runs)[0].baseline,
             values(&large_low.runs)[1].baseline
         );
@@ -2714,7 +2773,7 @@ mod tests {
         // Padding 8, "41%" 30, gap 9, the name "GPU" 30 over "7%" 20,
         // padding 8.
         assert_eq!(held.width, 8 + 30 + 9 + 30 + 8);
-        // A taskbar too low for two rows shows labels instead.
+        // A 30 px taskbar keeps figures, scaled to its height.
         let low = lay_out(
             &[single("CPU", "41%")],
             30,
@@ -2723,7 +2782,7 @@ mod tests {
             &Even,
             None,
         );
-        assert!(low.runs.iter().all(|run| run.size == 13));
+        assert!(low.runs.iter().any(|run| run.size == 17));
     }
 
     #[test]
@@ -2760,7 +2819,17 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(names, ["CPU", "Temp", "RAM", "GPU", "GPU"]);
         // In one row, right after it.
-        let low = lay_out(&groups, 30, 1., look(Style::Labels), &Even, None);
+        let low = lay_out(
+            &groups,
+            30,
+            1.,
+            Look {
+                rows: 1,
+                ..look(Style::Labels)
+            },
+            &Even,
+            None,
+        );
         let names = low
             .runs
             .iter()
@@ -3016,5 +3085,59 @@ mod tests {
         assert_eq!(split("—"), ("—", ""));
         // An uptime stays whole.
         assert_eq!(split("5 d 14 h"), ("5 d 14 h", ""));
+    }
+
+    #[test]
+    fn a_small_taskbar_keeps_every_style_scaled() {
+        let groups = vec![
+            single("CPU", "23%"),
+            single("MEM", "45%"),
+            rates("1.2 MB/s", "345 KB/s"),
+        ];
+        for style in [
+            Style::Labels,
+            Style::Graphs,
+            Style::Curves,
+            Style::Capsules,
+            Style::Figures,
+        ] {
+            let layout = lay_out(&groups, 30, 1., look(style), &Even, None);
+            assert!(layout.width > 0, "{style:?}");
+            assert!(
+                layout.runs.iter().all(|run| run.baseline <= 30),
+                "{style:?}"
+            );
+            if matches!(style, Style::Labels | Style::Graphs) {
+                let first = values(&layout.runs)[0].baseline;
+                assert!(
+                    layout.runs.iter().any(|run| run.baseline != first),
+                    "{style:?} keeps two rows on a 30 px taskbar"
+                );
+            }
+            if matches!(style, Style::Curves) {
+                assert!(!layout.tiles.is_empty(), "{style:?}");
+            }
+            if matches!(style, Style::Capsules) {
+                assert!(!layout.pills.is_empty(), "{style:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_items_own_colors_override_the_modes_but_not_the_threshold() {
+        let mut group = single("CPU", "41%");
+        group.cells[0].label_color = Some([1, 2, 3]);
+        group.cells[0].value_color = Some([4, 5, 6]);
+        let layout = lay_out(&[group.clone()], 48, 1., look(Style::Labels), &Even, None);
+        let name = layout.runs.iter().find(|run| !run.value).unwrap();
+        let value = layout.runs.iter().find(|run| run.value).unwrap();
+        assert_eq!(name.paint, Paint::Custom([1, 2, 3]));
+        assert_eq!(value.paint, Paint::Custom([4, 5, 6]));
+        group.cells[0].level = Level::High;
+        let busy = lay_out(&[group], 48, 1., look(Style::Labels), &Even, None);
+        let name = busy.runs.iter().find(|run| !run.value).unwrap();
+        let value = busy.runs.iter().find(|run| run.value).unwrap();
+        assert_eq!(name.paint, Paint::Custom([1, 2, 3]));
+        assert_eq!(value.paint, Paint::High);
     }
 }

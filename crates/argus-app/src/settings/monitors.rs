@@ -3,8 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use argus_core::monitors::{
     ColorMode, DEFAULT_LABEL_COLOR, DEFAULT_VALUE_COLOR, DeskGrouping, DeskLayout, DeskStyle,
     DesktopMonitor, Limit, MAX_AVERAGE, MONITOR_OPACITIES, Metric, Reading, TASKBAR_FONT_WEIGHTS,
-    TaskbarMonitor, TaskbarPlace, TaskbarSize, TaskbarStyle, Thresholds, ValueFormat, font_family,
-    normalize_hex_color, taskbar_names, taskbar_swapped,
+    TaskbarItem, TaskbarMonitor, TaskbarPlace, TaskbarSize, TaskbarStyle, Thresholds, ValueFormat,
+    font_family, normalize_hex_color, taskbar_items, taskbar_names, taskbar_swapped,
 };
 use serde::{Deserialize, Serialize};
 
@@ -145,6 +145,8 @@ pub struct TaskbarMonitorPatch {
     pub start_offset: Option<u16>,
     pub style: Option<TaskbarStyle>,
     pub size: Option<TaskbarSize>,
+    /// Base font size in pixels on a 48 px taskbar; zero follows `size`.
+    pub font_px: Option<f32>,
     pub rows: Option<u8>,
     pub label_color_mode: Option<ColorMode>,
     pub label_color: Option<Box<str>>,
@@ -164,6 +166,8 @@ pub struct TaskbarMonitorPatch {
     /// Pairs of rates turned the other way up (true) or back, one by one
     /// over those saved, as `rename` changes names.
     pub swap: Option<BTreeMap<String, bool>>,
+    /// Every reading's own display settings, in place of those saved.
+    pub items: Option<BTreeMap<String, TaskbarItem>>,
     /// The family to set the text in; empty for the default.
     pub font: Option<String>,
     pub font_weight: Option<u16>,
@@ -220,6 +224,9 @@ impl TaskbarMonitorPatch {
         if newer.size.is_some() {
             self.size = newer.size;
         }
+        if newer.font_px.is_some() {
+            self.font_px = newer.font_px;
+        }
         if newer.rows.is_some() {
             self.rows = newer.rows;
         }
@@ -262,6 +269,9 @@ impl TaskbarMonitorPatch {
         if newer.font.is_some() {
             self.font = newer.font;
         }
+        if newer.items.is_some() {
+            self.items = newer.items;
+        }
         if newer.font_weight.is_some() {
             self.font_weight = newer.font_weight;
         }
@@ -291,6 +301,13 @@ impl TaskbarMonitorPatch {
         }
         if let Some(size) = self.size {
             monitor.size = size;
+        }
+        if let Some(px) = self.font_px {
+            monitor.font_px = if px.is_finite() && px > 0. {
+                (px.clamp(6., 30.) * 10.).round() / 10.
+            } else {
+                0.
+            };
         }
         if let Some(rows) = self.rows {
             monitor.rows = rows.clamp(1, 2);
@@ -348,6 +365,9 @@ impl TaskbarMonitorPatch {
                 }
             }
             monitor.swapped = taskbar_swapped(&monitor.swapped);
+        }
+        if let Some(items) = self.items {
+            monitor.items = taskbar_items(&items);
         }
         if let Some(font) = self.font {
             monitor.font = font_family(&font).unwrap_or_default();

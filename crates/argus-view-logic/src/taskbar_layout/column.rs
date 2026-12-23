@@ -45,7 +45,7 @@ pub fn lay_out_column(
     room: i32,
 ) -> Layout {
     let narrow = width < (32. * scale).round() as i32;
-    let scale = size_scale(width, scale) * look.size.factor();
+    let scale = size_scale(width, scale) * look.size_factor();
     let mut layout = Layout {
         width,
         font: font_size(scale),
@@ -526,7 +526,7 @@ impl<F: Fonts> Column<'_, F> {
             if row > 0 {
                 self.y += self.px(3.);
             }
-            let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+            let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone, cell.label_color);
             let name = Name {
                 text: &cell.label,
                 value: true,
@@ -585,7 +585,7 @@ impl<F: Fonts> Column<'_, F> {
             let top = self.y;
             match group.cells.as_slice() {
                 [cell] => {
-                    let (paint, shade) = label_paint(self.look, group.tone);
+                    let (paint, shade) = label_paint(self.look, group.tone, cell.label_color);
                     let name = Name {
                         text: cell.tag_after(before),
                         value: false,
@@ -627,7 +627,8 @@ impl<F: Fonts> Column<'_, F> {
             let top = self.y;
             match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) =
+                        label_paint(self.look, group.tone, cell.label_color);
                     let name = Name {
                         text: cell.tag(),
                         value: false,
@@ -673,7 +674,8 @@ impl<F: Fonts> Column<'_, F> {
             self.y += self.px(4.);
             match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) =
+                        label_paint(self.look, group.tone, cell.label_color);
                     let name = Name {
                         text: cell.tag(),
                         value: false,
@@ -729,7 +731,8 @@ impl<F: Fonts> Column<'_, F> {
             let paint = Paint::Tone(group.tone);
             let dot = match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) =
+                        label_paint(self.look, group.tone, cell.label_color);
                     let name = Name {
                         text: cell.tag(),
                         value: false,

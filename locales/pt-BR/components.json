@@ -479,6 +479,16 @@
       "fromTop": "Da borda superior",
       "hint": "Arraste o monitor para movê-lo; ele se ajusta à borda e ao ponto mais distante que mostra todas as leituras. Clicar em outro lugar também conclui.",
       "done": "Concluir"
+    },
+    "item": {
+      "title": "Texto e cor",
+      "name": "Nome",
+      "value": "Valor",
+      "unit": "Unidade",
+      "color": "Cor do texto",
+      "follow": "Seguir padrão",
+      "uptimeFormat": "Formato de tempo de atividade",
+      "uptimeHint": "ex.: DD.HH: D dias, H horas, M minutos, S segundos, até {max} caracteres; vazio para o padrão."
     }
   },
   "planned": {

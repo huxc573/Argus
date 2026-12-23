@@ -969,16 +969,21 @@ impl Desktop {
         );
         let curves = matches!(taskbar.style, TaskbarStyle::Curves | TaskbarStyle::Graphs);
         let format = taskbar.format;
-        write_values(
+        write_values_with_items(
             &mut shown,
             &format,
             &mut self.monitors.recent,
             self.snapshot.as_ref().map(|snapshot| snapshot.seq),
+            &taskbar.items,
         );
         // Only the styles that draw curves need the readings' recent values.
         let timeline = curves.then_some(&self.charts.timeline);
         let groups = with_swapped(
-            with_names(taskbar_groups(&shown, timeline), &shown, &taskbar.names),
+            with_items(
+                with_names(taskbar_groups(&shown, timeline), &shown, &taskbar.names),
+                &shown,
+                &taskbar.items,
+            ),
             &shown,
             &taskbar.swapped,
         );
@@ -1266,7 +1271,8 @@ impl Desktop {
                     let text = reading.text();
                     let name = monitor.names.get(&text).cloned();
                     let upside = monitor.swapped.contains(&text);
-                    (text, name, upside)
+                    let item = monitor.items.get(&text).cloned();
+                    (text, name, upside, item)
                 })
                 .collect::<Vec<_>>(),
             (
@@ -1284,12 +1290,22 @@ impl Desktop {
         let monitor = &self.held.settings.taskbar_monitor;
         let format = preview_format(&monitor.format);
         let mut shown = self.preview_gauges(readings);
-        write_values(&mut shown, &format, &mut Recent::default(), None);
+        write_values_with_items(
+            &mut shown,
+            &format,
+            &mut Recent::default(),
+            None,
+            &monitor.items,
+        );
         with_swapped(
-            with_names(
-                taskbar_groups(&shown, Some(&self.charts.timeline)),
+            with_items(
+                with_names(
+                    taskbar_groups(&shown, Some(&self.charts.timeline)),
+                    &shown,
+                    &monitor.names,
+                ),
                 &shown,
-                &monitor.names,
+                &monitor.items,
             ),
             &shown,
             &monitor.swapped,
@@ -1308,6 +1324,7 @@ impl Desktop {
         let key = super::charts::hash_of((
             readings,
             String::from(monitor.size),
+            monitor.font_px.to_bits(),
             monitor.rows,
             (
                 monitor.label_color_mode,
@@ -1367,6 +1384,7 @@ impl Desktop {
             readings,
             String::from(look.style),
             String::from(look.size),
+            look.font_px.to_bits(),
             look.rows,
             (
                 look.label_color_mode,
@@ -1427,6 +1445,7 @@ impl Desktop {
         let swapped = monitor.swapped.clone();
         let key = super::charts::hash_of((
             String::from(monitor.size),
+            monitor.font_px.to_bits(),
             (
                 monitor.label_color_mode,
                 &monitor.label_color,
@@ -1457,8 +1476,18 @@ impl Desktop {
             .iter()
             .map(|(_, format)| {
                 let mut shown = sample.clone();
-                write_values(&mut shown, format, &mut Recent::default(), None);
-                let groups = with_swapped(taskbar_groups(&shown, None), &shown, &swapped);
+                write_values_with_items(
+                    &mut shown,
+                    format,
+                    &mut Recent::default(),
+                    None,
+                    &monitor.items,
+                );
+                let groups = with_swapped(
+                    with_items(taskbar_groups(&shown, None), &shown, &monitor.items),
+                    &shown,
+                    &swapped,
+                );
                 taskbar_image(&groups, look, &family, light, scale)
             })
             .collect::<Vec<_>>();
@@ -1500,9 +1529,19 @@ impl Desktop {
         let (style, rows) = (monitor.style, monitor.rows);
         let named = names.contains_key(key);
         let mut shown = self.preview_gauges(&metrics);
-        write_values(&mut shown, &format, &mut Recent::default(), None);
+        write_values_with_items(
+            &mut shown,
+            &format,
+            &mut Recent::default(),
+            None,
+            &monitor.items,
+        );
         let mut group = with_swapped(
-            with_names(taskbar_groups(&shown, None), &shown, &names),
+            with_items(
+                with_names(taskbar_groups(&shown, None), &shown, &names),
+                &shown,
+                &monitor.items,
+            ),
             &shown,
             &swapped,
         )
@@ -1513,6 +1552,7 @@ impl Desktop {
         // taskbar (issue #553).
         if let [cell] = group.cells.as_mut_slice()
             && !named
+            && monitor.items.get(key).is_none_or(|item| item.show_name)
         {
             cell.label = usual_names(&shown, style, rows).swap_remove(index);
         }
@@ -1525,6 +1565,7 @@ impl Desktop {
             format!("{:?}", group.cells),
             look.rows,
             String::from(look.size),
+            look.font_px.to_bits(),
             (
                 look.label_color_mode,
                 look.label_color,

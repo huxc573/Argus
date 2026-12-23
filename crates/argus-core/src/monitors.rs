@@ -782,6 +782,75 @@ pub fn normalize_hex_color(text: &str) -> Option<String> {
     parse_hex_color(text).map(|[r, g, b]| format!("#{r:02X}{g:02X}{b:02X}"))
 }
 
+/// Colours of one line of a pair of rates on the taskbar.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TaskbarLine {
+    /// `#RRGGBB` colour for this line's label; empty to follow the reading's
+    /// and the monitor's colours.
+    pub label_color: String,
+    /// `#RRGGBB` colour for this line's normal value; empty to follow the
+    /// reading's and the monitor's colours.
+    pub value_color: String,
+}
+
+impl TaskbarLine {
+    pub fn is_default(&self) -> bool {
+        self.label_color.is_empty() && self.value_color.is_empty()
+    }
+}
+
+/// How one reading shows on the taskbar: which parts show, optional label
+/// and value colours, its own decimals or uptime format, and colours for
+/// each line of a pair of rates. A default item shows its name, value and
+/// unit, in the monitor's usual colours and formats.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TaskbarItem {
+    pub show_name: bool,
+    pub show_value: bool,
+    pub show_unit: bool,
+    /// `#RRGGBB` colour for this reading's label; empty to follow the
+    /// monitor's label colour mode. Thresholds do not recolour labels.
+    pub label_color: String,
+    /// `#RRGGBB` colour for this reading's normal value; empty to follow
+    /// the monitor's value colour mode. High and critical values still
+    /// take their threshold colours.
+    pub value_color: String,
+    /// Fixed decimals for this reading's numeric value; none to follow the
+    /// monitor's number formats.
+    pub decimals: Option<u8>,
+    /// Custom format for an uptime, e.g. `DD.HH` (`D` days, `H` hours, `M`
+    /// minutes, `S` seconds); empty for the usual writing.
+    pub uptime_format: String,
+    /// Colours for the two lines of a pair of rates, by the pair's order
+    /// (received and sent, read and written); empty for the reading's own
+    /// colours or the monitor's.
+    pub lines: Vec<TaskbarLine>,
+}
+
+impl Default for TaskbarItem {
+    fn default() -> Self {
+        Self {
+            show_name: true,
+            show_value: true,
+            show_unit: true,
+            label_color: String::new(),
+            value_color: String::new(),
+            decimals: None,
+            uptime_format: String::new(),
+            lines: Vec::new(),
+        }
+    }
+}
+
+impl TaskbarItem {
+    /// Whether it differs from the default, so only changed items are saved.
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 /// The taskbar monitor: live readings on the primary display's taskbar.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -801,6 +870,10 @@ pub struct TaskbarMonitor {
     pub style: TaskbarStyle,
     /// The text's size, for every style.
     pub size: TaskbarSize,
+    /// Base font size in pixels on a 48 px taskbar when typed by hand; zero
+    /// to follow `size`.
+    #[serde(deserialize_with = "lenient_monitor")]
+    pub font_px: f32,
     /// The family its text is set in, by the name the system lists it
     /// under in English (`font_family`); empty for the default, Segoe UI
     /// Variable. While the system lacks the family, or it cannot show the
@@ -851,6 +924,12 @@ pub struct TaskbarMonitor {
     /// does not read (a hand edit) is empty, keeping the other settings.
     #[serde(deserialize_with = "lenient_monitor")]
     pub swapped: BTreeSet<String>,
+    /// Readings shown their own way on the taskbar, by reading as saved in
+    /// `metrics`: whether its name, value and unit show, and its own text
+    /// colour. A map that does not read (a hand edit) is empty, keeping
+    /// the other settings.
+    #[serde(deserialize_with = "lenient_monitor")]
+    pub items: BTreeMap<String, TaskbarItem>,
 }
 
 /// The most characters a reading's own name on the taskbar takes.
@@ -898,6 +977,59 @@ pub fn taskbar_names(names: &BTreeMap<String, String>) -> BTreeMap<String, Strin
         .collect()
 }
 
+/// Readings' per-item display settings as kept: each by its reading as
+/// saved (`Reading::text`), its colour normalized, and items left at the
+/// defaults dropped.
+pub fn taskbar_items(items: &BTreeMap<String, TaskbarItem>) -> BTreeMap<String, TaskbarItem> {
+    items
+        .iter()
+        .filter_map(|(key, item)| {
+            let key = Reading::parse(key)?.text();
+            let mut lines = item
+                .lines
+                .iter()
+                .take(2)
+                .map(|line| TaskbarLine {
+                    label_color: normalize_hex_color(&line.label_color).unwrap_or_default(),
+                    value_color: normalize_hex_color(&line.value_color).unwrap_or_default(),
+                })
+                .collect::<Vec<_>>();
+            if lines.iter().all(TaskbarLine::is_default) {
+                lines.clear();
+            }
+            let uptime_format = taskbar_uptime_format(&item.uptime_format);
+            let item = TaskbarItem {
+                label_color: normalize_hex_color(&item.label_color).unwrap_or_default(),
+                value_color: normalize_hex_color(&item.value_color).unwrap_or_default(),
+                decimals: item.decimals.map(|digits| digits.min(4)),
+                uptime_format: uptime_format.unwrap_or_default(),
+                lines,
+                ..item.clone()
+            };
+            (!item.is_default()).then_some((key, item))
+        })
+        .collect()
+}
+
+/// The most characters an uptime format takes.
+pub const MAX_TASKBAR_FORMAT: usize = 16;
+
+/// An uptime format as kept: printable characters only, without spaces
+/// around it, cut to `MAX_TASKBAR_FORMAT`; none when nothing is left.
+pub fn taskbar_uptime_format(typed: &str) -> Option<String> {
+    let plain = typed
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>();
+    let cut = plain
+        .trim()
+        .chars()
+        .take(MAX_TASKBAR_FORMAT)
+        .collect::<String>();
+    let cut = cut.trim_end();
+    (!cut.is_empty()).then(|| cut.to_owned())
+}
+
 /// Pairs of rates swapped on the taskbar as kept: each by its reading as
 /// saved (`Reading::text`); a reading this version does not know, or one of
 /// a single value, goes.
@@ -922,6 +1054,7 @@ impl Default for TaskbarMonitor {
             offsets: TaskbarOffsets::default(),
             style: TaskbarStyle::default(),
             size: TaskbarSize::default(),
+            font_px: 0.,
             font: String::new(),
             font_weight: 0,
             rows: 2,
@@ -934,6 +1067,7 @@ impl Default for TaskbarMonitor {
             format: ValueFormat::default(),
             names: BTreeMap::new(),
             swapped: BTreeSet::new(),
+            items: BTreeMap::new(),
         }
     }
 }
@@ -951,8 +1085,9 @@ where
 #[cfg(test)]
 mod tests {
     use super::{
-        Decimals, Limit, Metric, TaskbarMonitor, TaskbarStyle, Thresholds, ValueFormat,
-        font_family, taskbar_name, taskbar_names, taskbar_swapped,
+        Decimals, Limit, Metric, TaskbarItem, TaskbarLine, TaskbarMonitor, TaskbarStyle,
+        Thresholds, ValueFormat, font_family, taskbar_items, taskbar_name, taskbar_names,
+        taskbar_swapped,
     };
     use std::collections::{BTreeMap, BTreeSet};
 
@@ -1183,5 +1318,53 @@ mod tests {
                 "cpuClock": { "high": 4.8 },
             })
         );
+    }
+
+    #[test]
+    fn item_settings_are_kept_normalized_and_empty_defaults_drop() {
+        let items = BTreeMap::from([
+            (
+                "cpu".to_owned(),
+                TaskbarItem {
+                    show_name: false,
+                    show_unit: false,
+                    label_color: "#abc".to_owned(),
+                    value_color: " #12ab34 ".to_owned(),
+                    decimals: Some(2),
+                    uptime_format: " DD.HH ".to_owned(),
+                    lines: vec![
+                        TaskbarLine {
+                            label_color: "#010203".to_owned(),
+                            value_color: String::new(),
+                        },
+                        TaskbarLine::default(),
+                    ],
+                    ..TaskbarItem::default()
+                },
+            ),
+            ("memory".to_owned(), TaskbarItem::default()),
+            (
+                "not-a-reading".to_owned(),
+                TaskbarItem {
+                    show_name: false,
+                    ..TaskbarItem::default()
+                },
+            ),
+        ]);
+        let kept = taskbar_items(&items);
+        assert_eq!(kept.len(), 1);
+        let cpu = &kept["cpu"];
+        assert!(!cpu.show_name && cpu.show_value && !cpu.show_unit);
+        assert_eq!(cpu.label_color, "");
+        assert_eq!(cpu.value_color, "#12AB34");
+        assert_eq!(cpu.decimals, Some(2));
+        assert_eq!(cpu.uptime_format, "DD.HH");
+        assert_eq!(cpu.lines.len(), 2);
+        assert_eq!(cpu.lines[0].label_color, "#010203");
+        assert!(cpu.lines[1].is_default());
+        // An old settings file without `items` reads as the defaults.
+        let read: TaskbarMonitor =
+            serde_json::from_value(serde_json::json!({ "style": "curves" })).unwrap();
+        assert!(read.items.is_empty());
     }
 }

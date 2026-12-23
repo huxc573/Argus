@@ -463,6 +463,16 @@
       "fromTop": "距工作列頂端",
       "hint": "拖曳監控調整位置，在邊緣與讀數全部顯示的最遠處吸附；按一下其他位置也會完成。",
       "done": "完成"
+    },
+    "item": {
+      "title": "顯示與色彩",
+      "name": "名稱",
+      "value": "數值",
+      "unit": "單位",
+      "color": "文字色彩",
+      "follow": "跟隨預設",
+      "uptimeFormat": "執行時間格式",
+      "uptimeHint": "如 DD.HH：D 天、H 時、M 分、S 秒，最多 {max} 個字元；留空使用預設寫法。"
     }
   },
   "planned": {
