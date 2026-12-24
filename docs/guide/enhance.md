@@ -1,6 +1,6 @@
 # 增强版
 
-本页介绍 enhance 整合分支包含的功能与来源分支。各功能的说明文案与预览图统一存放在 fork 的 `pr-docs` 分支，按来源分支分目录：`docs/feat/<分支名>.md` 与 `previews/feat/<分支名>/`。
+本页介绍 enhance 整合分支包含的功能与来源分支。各功能的说明文案与预览图统一存放在 fork 的 `pr-docs` 分支，按来源分支分文件夹：`feat/<来源分支名>/README.md` 与 `feat/<来源分支名>/previews/`。
 
 ## 功能索引
 
