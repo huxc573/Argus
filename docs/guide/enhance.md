@@ -4,12 +4,12 @@
 
 ## 功能索引
 
-- [空白处右键菜单](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-blank-context-menu.md)（`feat/blank-context-menu`）：主界面空白处右键与左上角图标左击菜单
-- [任务栏监控的逐项外观](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-taskbar-monitor-display.md)（`feat/taskbar-monitor-display`）：逐项显示、颜色、数值格式、字号与取色器
-- [历史页流量统计](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-traffic-history.md)（`feat/traffic-history`）：按本地日期汇总上下行流量，列表与日历视图
-- [进程概况停靠右下角](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-vitals-corner.md)（`feat/vitals-corner`）：进程概况停靠右下角与图表开关
-- [进程页的任务管理器分组](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-task-manager-grouping.md)（`feat/task-manager-grouping`）：按应用、后台进程与 Windows 进程分组
-- [WebDAV 云备份](https://github.com/huxc573/Argus/blob/pr-docs/docs/feat-webdav-backup.md)（`feat/webdav-backup`）：配置、立即备份、按分类还原与删除远端备份
+- [空白处右键菜单](https://github.com/huxc573/Argus/blob/pr-docs/feat/blank-context-menu/README.md)（`feat/blank-context-menu`）：主界面空白处右键与左上角图标左击菜单
+- [任务栏监控的逐项外观](https://github.com/huxc573/Argus/blob/pr-docs/feat/taskbar-monitor-display/README.md)（`feat/taskbar-monitor-display`）：逐项显示、颜色、数值格式、字号与取色器
+- [历史页流量统计](https://github.com/huxc573/Argus/blob/pr-docs/feat/traffic-history/README.md)（`feat/traffic-history`）：按本地日期汇总上下行流量，列表与日历视图
+- [进程概况停靠右下角](https://github.com/huxc573/Argus/blob/pr-docs/feat/vitals-corner/README.md)（`feat/vitals-corner`）：进程概况停靠右下角与图表开关
+- [进程页的任务管理器分组](https://github.com/huxc573/Argus/blob/pr-docs/feat/task-manager-grouping/README.md)（`feat/task-manager-grouping`）：按应用、后台进程与 Windows 进程分组
+- [WebDAV 云备份](https://github.com/huxc573/Argus/blob/pr-docs/feat/webdav-backup/README.md)（`feat/webdav-backup`）：配置、立即备份、按分类还原与删除远端备份
 
 ## 版本与安装
 
