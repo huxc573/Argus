@@ -6,6 +6,6 @@
 
 可按分类**立即备份**，也可在**从云端还原**中删除远端备份或按分类还原并重新启动。备份内容默认包含设置、规则、界面偏好与流量统计；WebDAV 设置默认不勾选，勾选后密码会以明文写入备份包。配置文件格式升级为 `argusConfig` 2，继续兼容读取 v1。
 
-![WebDAV 云备份配置](../previews/feat-webdav-backup/webdav-settings.png)
-![按分类还原](../previews/feat-webdav-backup/webdav-restore.png)
-![WebDAV 备份对话框](../previews/feat-webdav-backup/webdav-dialog.png)
+![WebDAV 云备份配置](previews/webdav-settings.png)
+![按分类还原](previews/webdav-restore.png)
+![WebDAV 备份对话框](previews/webdav-dialog.png)
