@@ -4,4 +4,4 @@
 
 在标题栏、标签栏、页面栏、列表周围与状态栏的空白处单击右键，或单击左上角 Argus 图标，打开常用功能菜单。菜单提供运行新任务、查找占用文件的进程、临时打开系统任务管理器、暂停或继续刷新、刷新频率、置顶显示、切换页面、导出当前页为 CSV 与快捷键说明。表格行、表头、图表和输入框保留原有右键操作。
 
-![空白处右键菜单](../../previews/feat/blank-context-menu/blank-menu.png)
+![空白处右键菜单](../previews/feat-blank-context-menu/blank-menu.png)
