@@ -18,7 +18,7 @@
 
 Argus 是 Windows 任务管理器：Rust 采集层 `argus-core`（NT 原生接口，不用 WMI）+ GPUI Kit 原生界面与宿主。目标是流畅、美观、现代、信息丰富；卡顿和性能回退按缺陷处理。进度见 `docs/roadmap.md`。
 
-`enhance` 整合分支合并新功能分支或更新已有分支后，同步更新 `docs/guide/enhance.md` 中对应功能的来源分支、入口、用法与预览图；fork 的 GitHub Release 说明只保留功能摘要、来源分支与文档链接，不嵌入大量截图。
+`enhance` 整合分支合并新功能分支或更新已有分支后，同步更新 fork 的 `pr-docs` 分支中对应来源分支目录（`docs/feat/<分支名>.md`、`previews/feat/<分支名>/`）以及 `docs/guide/enhance.md` 索引；功能文案与预览图统一存于 `pr-docs`，按来源分支分目录存放。fork 的 GitHub Release 说明只保留更新日志正文、功能索引（含来源分支）与 `pr-docs` 文档链接，不嵌入大量截图。
 
 ## 硬性约束
 
